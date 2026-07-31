@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java 原生 JDK 反射系统 类图 · UML二维画布（skill01 工作流）</title>
+<style>
+/* ════════════════════════════════════════════════
+   全局 (复刻 UML类图组件效果卡 精确规范)
+   ════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; }
+body {
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#eef1f5; color:#1f2937; overflow:hidden;
+}
+/* ── 7 种类型配色（与组件效果卡严格一致） ── */
+.t-class     { border:2px solid #1e40af; }
+.t-class .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-class .un-classname { color:#1e40af; }
+.t-interface { border:2px solid #16a34a; }
+.t-interface .un-name { background:#f0fdf4; border-bottom-color:#86efac; }
+.t-interface .un-classname { color:#16a34a; }
+.t-abstract  { border:2.5px solid #60a5fa; }
+.t-abstract .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-abstract .un-classname { color:#2563eb; font-style:italic; }
+.t-enum      { border:2.5px solid #7c3aed; }
+.t-enum .un-name { background:#f5f3ff; border-bottom-color:#c4b5fd; }
+.t-enum .un-classname { color:#7c3aed; }
+.t-annot     { border:2.5px solid #f59e0b; }
+.t-annot .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-annot .un-classname { color:#d97706; }
+.t-except    { border:2.5px solid #dc2626; }
+.t-except .un-name { background:#fef2f2; border-bottom-color:#fecaca; }
+.t-except .un-classname { color:#dc2626; }
+/* 工具类（skill01：黄底） */
+.t-utility   { border:2.5px solid #d97706; }
+.t-utility .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-utility .un-classname { color:#b45309; }
+/* 核心类叠加（继承原类型 + 琥珀发光，不覆盖类型边框） */
+.t-core { box-shadow:0 0 0 3px rgba(245,158,11,.35),0 0 14px 3px rgba(245,158,11,.18); }
+.t-core .un-classname { color:#b45309 !important; }
+
+/* ── 类节点组件 ── */
+.uml-node {
+  position:absolute; display:inline-flex; flex-direction:column;
+  border-radius:5px; overflow:hidden; background:#fff; min-width:172px; max-width:300px;
+  transition:box-shadow .15s; cursor:grab; user-select:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.08);
+}
+.uml-node:hover { box-shadow:0 4px 16px rgba(0,0,0,.12); }
+.uml-node.dragging { cursor:grabbing; z-index:50; }
+.uml-node.rel-hl { box-shadow:0 0 0 3px #2563eb, 0 0 12px 2px rgba(37,99,235,.35) !important; }
+.uml-node.dim { opacity:.18; }
+.uml-node.search-miss { opacity:.16; }
+.uml-node.search-hit { box-shadow:0 0 0 3px #f59e0b, 0 0 12px 2px rgba(245,158,11,.4); }
+.uml-node.folded .un-section { display:none; }
+
+.un-name { padding:7px 10px 6px; text-align:center; border-bottom:1.5px solid inherit; }
+.un-stereotype { font-size:10px; color:#999; letter-spacing:.5px; line-height:1.3; }
+.un-classname { font-size:15px; font-weight:700; color:#000; line-height:1.35; margin-top:1px; }
+.un-desc { font-size:13px; color:#374151; font-weight:400; line-height:1.35; margin-top:1px; }
+.un-section { padding:0; position:relative; }
+.un-separator { height:0; border-top:1px solid #d1d5db; margin:0; }
+.un-section-empty { min-height:10px; padding:0; }
+.un-content { padding:5px 9px; font-size:12.5px;
+  font-family:"SF Mono","Cascadia Code","Consolas",monospace; line-height:1.75; color:#374151; }
+.un-content .un-attr-line, .un-content .un-method-line { white-space:normal; word-break:break-word; overflow-wrap:anywhere; }
+.un-desc-text { padding:5px 10px; font-size:12px; color:#6b7280; line-height:1.5; }
+/* 字段类型引用框 */
+.type-ref { display:inline-block; padding:0 4px; border-radius:3px;
+  font-size:11.5px; font-weight:600; white-space:nowrap; vertical-align:baseline;
+  line-height:1.6; cursor:default; border:1.2px solid transparent; }
+.tr-class     { border-color:#1e40af; color:#1e40af; background:#eff6ff; }
+.tr-interface { border-color:#16a34a; color:#16a34a; background:#f0fdf4; }
+.tr-abstract  { border-color:#60a5fa; color:#2563eb; background:#eff6ff; }
+.tr-enum      { border-color:#7c3aed; color:#7c3aed; background:#f5f3ff; }
+.tr-annot     { border-color:#f59e0b; color:#d97706; background:#fffbeb; }
+.tr-except    { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+.tr-utility   { border-color:#d97706; color:#b45309; background:#fffbeb; }
+
+/* ════════════════════════════════════════════════
+   画布 / 平台
+   ════════════════════════════════════════════════ */
+#viewport { position:absolute; inset:0; overflow:hidden; cursor:grab;
+  background:
+    linear-gradient(#dfe4ec 1px, transparent 1px) 0 0/26px 26px,
+    linear-gradient(90deg,#dfe4ec 1px, transparent 1px) 0 0/26px 26px,
+    #eef1f5; }
+#viewport.panning { cursor:grabbing; }
+#world { position:absolute; left:0; top:0; transform-origin:0 0; }
+#edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; z-index:1; }
+.uml-node { z-index:2; }
+.edge { fill:none; stroke:#374151; stroke-width:1.6; }
+.edge.dashed { stroke-dasharray:6 4; }
+.edge.hl { stroke:#2563eb; stroke-width:2.6; }
+.edge-core { stroke:#b45309; }
+/* 关系线流光（from→to，仅核心关系更醒目） */
+.edge-flow { fill:none; stroke:#60a5fa; stroke-width:2.4; stroke-dasharray:7 16;
+  stroke-linecap:round; opacity:.3; pointer-events:none; animation:flowDash 1.7s linear infinite; }
+.edge-flow.edge-flow-core { stroke:#6366f1; opacity:.92; }
+@keyframes flowDash { from { stroke-dashoffset:23; } to { stroke-dashoffset:0; } }
+.edge-label { font-size:10px; fill:#6b7280; }
+
+/* ════════════════════════════════════════════════
+   顶栏 / 控制条
+   ════════════════════════════════════════════════ */
+#topbar { position:fixed; top:0; left:0; right:0; height:52px; z-index:100;
+  display:flex; align-items:center; gap:12px; padding:0 16px;
+  background:rgba(255,255,255,.94); backdrop-filter:blur(6px);
+  border-bottom:1px solid #d7dce4; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+#topbar h1 { font-size:15px; font-weight:800; color:#1e3a5f; white-space:nowrap; }
+#topbar h1 small { font-weight:500; color:#6b7280; font-size:11px; margin-left:6px; }
+#search { flex:0 0 220px; padding:6px 10px; border:1px solid #cbd2dc; border-radius:8px;
+  font-size:13px; outline:none; }
+#search:focus { border-color:#3b82f6; }
+.btn { padding:6px 12px; border:1px solid #cbd2dc; background:#fff; border-radius:8px;
+  font-size:12.5px; cursor:pointer; color:#374151; white-space:nowrap; }
+.btn:hover { background:#f1f5f9; border-color:#94a3b8; }
+.btn.primary { background:#1e40af; color:#fff; border-color:#1e40af; }
+.btn.primary:hover { background:#1b3a99; }
+.spacer { flex:1; }
+#hint { font-size:11.5px; color:#94a3b8; white-space:nowrap; }
+
+/* 图例面板 */
+#legend { position:fixed; right:14px; bottom:14px; z-index:100; width:268px;
+  background:rgba(255,255,255,.96); border:1px solid #d7dce4; border-radius:12px;
+  padding:12px 14px; font-size:11.5px; color:#374151; box-shadow:0 4px 16px rgba(0,0,0,.1); }
+#legend h3 { font-size:12.5px; margin-bottom:8px; color:#1e3a5f; }
+#legend .row { display:flex; align-items:center; gap:8px; margin:4px 0; }
+#legend .sw { width:26px; height:0; border-top-width:2px; border-top-style:solid; flex:0 0 26px; }
+#legend .sw.dash { border-top-style:dashed; }
+#legend .lg-dot { width:14px; height:14px; border-radius:3px; flex:0 0 14px; border:2px solid; }
+#legend .note { margin-top:8px; padding-top:8px; border-top:1px dashed #d7dce4; color:#6b7280; line-height:1.5; }
+#legend .close { position:absolute; top:8px; right:10px; cursor:pointer; color:#94a3b8; font-weight:700; }
+#stats { font-size:11px; color:#6b7280; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>Java 原生 JDK 反射系统 类图 <small>UML二维画布（skill01）· 关系驱动布局 + 碰撞寻路 + 流光</small></h1>
+  <input id="search" placeholder="搜索类名 / 中文名…" />
+  <button class="btn" id="btnFold">折叠全部</button>
+  <button class="btn" id="btnExpand">展开全部</button>
+  <button class="btn" id="btnZoomIn">＋</button>
+  <button class="btn" id="btnZoomOut">－</button>
+  <button class="btn" id="btnReset">复位</button>
+  <div class="spacer"></div>
+  <span id="hint">滚轮缩放 · 空白拖拽平移 · 拖拽卡片移动 · 点击卡片高亮关联</span>
+</div>
+
+<div id="viewport">
+  <div id="world">
+    <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="triHollow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M2 1 L8 5 L2 9 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/></marker>
+        <marker id="arrowSolid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M2 1 L8 5 L2 9 Z" fill="#374151"/></marker>
+        <marker id="diaEmpty" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/></marker>
+        <marker id="diaSolid" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#374151"/></marker>
+        </defs>
+    </svg>
+  </div>
+</div>
+
+<div id="legend">
+  <span class="close" id="legClose">×</span>
+  <h3>图例</h3>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span> 继承 / 实现（实线/虚线 + 空心三角）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span> 关联（实线 + 实心箭头，从字段框引出）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span>◇ 聚合（空心菱形在整体端）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span>◆ 组合（实心菱形在整体端）</div>
+  <div class="row"><span class="sw dash" style="border-top-color:#374151"></span> 依赖（虚线 + 箭头，从方法参数引出）</div>
+  <div class="note">边框色：蓝=类 · 绿=接口 · 天蓝=抽象 · 紫=枚举 · 琥珀=注解 · 红=异常 · 黄=工具类。琥珀发光=架构核心类；关系线流光（蓝→靛）暗示 from→to 走向。</div>
+  <div id="stats"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   关卡 1：ClassList（Java 原生 JDK 反射系统 · java.lang / java.lang.reflect）
+   字段说明：
+     type: class|interface|abstract|enum|annotation|exception
+     isCore: 架构核心（琥珀发光）
+     extends: [父类id]  -> 继承(实线+空三角)
+     implements: [接口id] -> 实现(虚线+空三角) 含 marker 接口
+     assoc: [{to, field}] 关联(字段 type-ref -> 目标类名区)
+     aggr:  [{to, field}] 聚合(空菱形在整体端)
+     comp:  [{to, field}] 组合(实心菱形在整体端)
+     deps:  [{to, field}] 依赖(虚线，从方法参数 type-ref 引出)
+   规则：实现类必须包含；某接口多个实现只画一个默认实现。
+   ════════════════════════════════════════════════ */
+const CLASSES = [
+    {
+      "id": "type",
+      "name": "Type",
+      "cn": "类型(公共超接口)",
+      "type": "interface",
+      "isCore": true,
+      "desc": "Java 编程语言中所有类型的公共超接口（Class、ParameterizedType 等皆实现它）/ Common superinterface of all types",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getTypeName()",
+          "params": "",
+          "ret": "String"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-element",
+      "name": "AnnotatedElement",
+      "cn": "可注解元素",
+      "type": "interface",
+      "isCore": true,
+      "desc": "表示程序中带注解的构造（类、方法、字段等）/ Represents a program element with annotations",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "isAnnotationPresent",
+          "params": "Class<A>",
+          "ret": "boolean"
+        },
+        {
+          "vis": "+",
+          "name": "getAnnotation",
+          "params": "Class<A>",
+          "ret": "A"
+        },
+        {
+          "vis": "+",
+          "name": "getAnnotations()",
+          "params": "",
+          "ret": "Annotation[]"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "member",
+      "name": "Member",
+      "cn": "成员标识",
+      "type": "interface",
+      "desc": "标识单个成员（字段、方法或构造器）/ Identifies a single member (field, method, or constructor)",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getDeclaringClass()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        },
+        {
+          "vis": "+",
+          "name": "getModifiers()",
+          "params": "",
+          "ret": "int"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [
+        {
+          "to": "class",
+          "field": "declaringClass"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "generic-declaration",
+      "name": "GenericDeclaration",
+      "cn": "泛型声明",
+      "type": "interface",
+      "desc": "所有声明类型变量的实体（Class、Method、Constructor）的公共接口 / Common interface for entities that declare type variables",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getTypeParameters()",
+          "params": "",
+          "ret": "TypeVariable[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "serializable",
+      "name": "Serializable",
+      "cn": "可序列化(标记接口)",
+      "type": "interface",
+      "desc": "java.io 标记接口，Class 实现它 / Marker interface (java.io) implemented by Class",
+      "attrs": [],
+      "methods": [],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "class",
+      "name": "Class<T>",
+      "cn": "类(反射入口)",
+      "type": "class",
+      "isCore": true,
+      "desc": "运行期表示类与接口的元数据入口，是反射 API 的起点 / Runtime representation of classes and interfaces; entry point of reflection",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "forName",
+          "params": "String",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getMethod",
+          "params": "String, Class...",
+          "ret": "Method"
+        },
+        {
+          "vis": "+",
+          "name": "getDeclaredMethods()",
+          "params": "",
+          "ret": "Method[]"
+        },
+        {
+          "vis": "+",
+          "name": "getField",
+          "params": "String",
+          "ret": "Field"
+        },
+        {
+          "vis": "+",
+          "name": "getConstructor",
+          "params": "Class...",
+          "ret": "Constructor"
+        },
+        {
+          "vis": "+",
+          "name": "getPackage()",
+          "params": "",
+          "ret": "Package"
+        },
+        {
+          "vis": "+",
+          "name": "getModule()",
+          "params": "",
+          "ret": "Module"
+        },
+        {
+          "vis": "+",
+          "name": "getRecordComponents()",
+          "params": "",
+          "ret": "RecordComponent[]"
+        },
+        {
+          "vis": "+",
+          "name": "getSuperclass()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getModifiers()",
+          "params": "",
+          "ret": "int"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "type",
+        "annotated-element",
+        "generic-declaration",
+        "serializable"
+      ],
+      "assoc": [
+        {
+          "to": "method",
+          "field": "method"
+        },
+        {
+          "to": "field",
+          "field": "field"
+        },
+        {
+          "to": "constructor",
+          "field": "constructor"
+        },
+        {
+          "to": "package",
+          "field": "pkg"
+        },
+        {
+          "to": "module",
+          "field": "module"
+        },
+        {
+          "to": "record-component",
+          "field": "components"
+        },
+        {
+          "to": "annotated-type",
+          "field": "annotatedType"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "accessible-object",
+      "name": "AccessibleObject",
+      "cn": "可访问对象(抽象基类)",
+      "type": "abstract",
+      "isCore": true,
+      "desc": "Field、Method、Constructor 的公共抽象基类 / Base abstract class for reflective objects",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "setAccessible",
+          "params": "boolean",
+          "ret": "void"
+        },
+        {
+          "vis": "+",
+          "name": "canAccess",
+          "params": "Object",
+          "ret": "boolean"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "executable",
+      "name": "Executable",
+      "cn": "可执行(抽象基类)",
+      "type": "abstract",
+      "isCore": true,
+      "desc": "Method 与 Constructor 的公共抽象超类 / Shared abstract superclass of Method and Constructor",
+      "attrs": [
+        {
+          "vis": "-",
+          "name": "declaringClass",
+          "type": "Class",
+          "isTypeRef": true,
+          "typeRef": "class"
+        }
+      ],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getParameterTypes()",
+          "params": "",
+          "ret": "Class[]"
+        },
+        {
+          "vis": "+",
+          "name": "getGenericParameterTypes()",
+          "params": "",
+          "ret": "Type[]"
+        },
+        {
+          "vis": "+",
+          "name": "getParameters()",
+          "params": "",
+          "ret": "Parameter[]"
+        },
+        {
+          "vis": "+",
+          "name": "getExceptionTypes()",
+          "params": "",
+          "ret": "Class[]"
+        }
+      ],
+      "extends": [
+        "accessible-object"
+      ],
+      "implements": [
+        "member",
+        "generic-declaration"
+      ],
+      "assoc": [
+        {
+          "to": "parameter",
+          "field": "parameters"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "field",
+      "name": "Field",
+      "cn": "字段",
+      "type": "class",
+      "isCore": true,
+      "desc": "类或接口单个字段的信息与动态访问 / Info and dynamic access for a single field",
+      "attrs": [
+        {
+          "vis": "-",
+          "name": "type",
+          "type": "Class",
+          "isTypeRef": true,
+          "typeRef": "class"
+        }
+      ],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "get",
+          "params": "Object",
+          "ret": "Object"
+        },
+        {
+          "vis": "+",
+          "name": "set",
+          "params": "Object, Object",
+          "ret": "void"
+        },
+        {
+          "vis": "+",
+          "name": "getType()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getGenericType()",
+          "params": "",
+          "ret": "Type"
+        }
+      ],
+      "extends": [
+        "accessible-object"
+      ],
+      "implements": [
+        "member"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        },
+        {
+          "to": "array",
+          "field": "arrayAccess"
+        }
+      ]
+    },
+    {
+      "id": "method",
+      "name": "Method",
+      "cn": "方法",
+      "type": "class",
+      "isCore": true,
+      "desc": "类或接口单个方法的信息与动态调用 / Info and dynamic invocation of a single method",
+      "attrs": [
+        {
+          "vis": "-",
+          "name": "declaringClass",
+          "type": "Class",
+          "isTypeRef": true,
+          "typeRef": "class"
+        }
+      ],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "invoke",
+          "params": "Object, Object...",
+          "ret": "Object"
+        },
+        {
+          "vis": "+",
+          "name": "getReturnType()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getGenericReturnType()",
+          "params": "",
+          "ret": "Type"
+        }
+      ],
+      "extends": [
+        "executable"
+      ],
+      "implements": [],
+      "assoc": [
+        {
+          "to": "parameter",
+          "field": "parameters"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "constructor",
+      "name": "Constructor<T>",
+      "cn": "构造器",
+      "type": "class",
+      "isCore": true,
+      "desc": "类单个构造器的信息与访问 / Info and access for a single constructor",
+      "attrs": [
+        {
+          "vis": "-",
+          "name": "declaringClass",
+          "type": "Class",
+          "isTypeRef": true,
+          "typeRef": "class"
+        }
+      ],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "newInstance",
+          "params": "Object...",
+          "ret": "T"
+        },
+        {
+          "vis": "+",
+          "name": "getParameterTypes()",
+          "params": "",
+          "ret": "Class[]"
+        }
+      ],
+      "extends": [
+        "executable"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "parameter",
+      "name": "Parameter",
+      "cn": "参数",
+      "type": "class",
+      "desc": "方法参数的信息 / Info about a method parameter",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        },
+        {
+          "vis": "+",
+          "name": "getType()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "isNamePresent()",
+          "params": "",
+          "ret": "boolean"
+        },
+        {
+          "vis": "+",
+          "name": "getDeclaringExecutable()",
+          "params": "",
+          "ret": "Executable"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [
+        {
+          "to": "executable",
+          "field": "declaringExecutable"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "record-component",
+      "name": "RecordComponent",
+      "cn": "记录组件",
+      "type": "class",
+      "desc": "记录类(record)组件的信息与动态访问 / Info and access for a record component",
+      "attrs": [
+        {
+          "vis": "-",
+          "name": "declaringRecord",
+          "type": "Class",
+          "isTypeRef": true,
+          "typeRef": "class"
+        }
+      ],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        },
+        {
+          "vis": "+",
+          "name": "getType()",
+          "params": "",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "getGenericType()",
+          "params": "",
+          "ret": "Type"
+        },
+        {
+          "vis": "+",
+          "name": "getDeclaringRecord()",
+          "params": "",
+          "ret": "Class"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [
+        {
+          "to": "class",
+          "field": "declaringRecord"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": [
+        {
+          "to": "modifier",
+          "field": "modifiers"
+        }
+      ]
+    },
+    {
+      "id": "generic-array-type",
+      "name": "GenericArrayType",
+      "cn": "泛型数组类型",
+      "type": "interface",
+      "desc": "组件类型为参数化类型或类型变量的数组类型 / Array whose component is a parameterized type or type variable",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getGenericComponentType()",
+          "params": "",
+          "ret": "Type"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "parameterized-type",
+      "name": "ParameterizedType",
+      "cn": "参数化类型",
+      "type": "interface",
+      "desc": "参数化类型，如 List<String> / A parameterized type e.g. List<String>",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getActualTypeArguments()",
+          "params": "",
+          "ret": "Type[]"
+        },
+        {
+          "vis": "+",
+          "name": "getRawType()",
+          "params": "",
+          "ret": "Type"
+        },
+        {
+          "vis": "+",
+          "name": "getOwnerType()",
+          "params": "",
+          "ret": "Type"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "type-variable",
+      "name": "TypeVariable<D>",
+      "cn": "类型变量",
+      "type": "interface",
+      "desc": "各类类型变量（如泛型声明中的 T）/ Type variables declared by generic declarations",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getBounds()",
+          "params": "",
+          "ret": "Type[]"
+        },
+        {
+          "vis": "+",
+          "name": "getGenericDeclaration()",
+          "params": "",
+          "ret": "GenericDeclaration"
+        },
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "type",
+        "annotated-element"
+      ],
+      "assoc": [
+        {
+          "to": "generic-declaration",
+          "field": "genericDeclaration"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "wildcard-type",
+      "name": "WildcardType",
+      "cn": "通配符类型",
+      "type": "interface",
+      "desc": "通配符类型表达式，如 ? extends Number / A wildcard type expression e.g. ? extends Number",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getUpperBounds()",
+          "params": "",
+          "ret": "Type[]"
+        },
+        {
+          "vis": "+",
+          "name": "getLowerBounds()",
+          "params": "",
+          "ret": "Type[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-type",
+      "name": "AnnotatedType",
+      "cn": "可注解类型",
+      "type": "interface",
+      "desc": "类型可能被注解的使用 / The potentially annotated use of a type",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getType()",
+          "params": "",
+          "ret": "Type"
+        },
+        {
+          "vis": "+",
+          "name": "getAnnotation",
+          "params": "Class<A>",
+          "ret": "A"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-array-type",
+      "name": "AnnotatedArrayType",
+      "cn": "可注解数组类型",
+      "type": "interface",
+      "desc": "数组类型的注解使用 / Annotated use of an array type",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getAnnotatedGenericComponentType()",
+          "params": "",
+          "ret": "AnnotatedType"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-parameterized-type",
+      "name": "AnnotatedParameterizedType",
+      "cn": "可注解参数化类型",
+      "type": "interface",
+      "desc": "参数化类型的注解使用 / Annotated use of a parameterized type",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getAnnotatedActualTypeArguments()",
+          "params": "",
+          "ret": "AnnotatedType[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-type-variable",
+      "name": "AnnotatedTypeVariable",
+      "cn": "可注解类型变量",
+      "type": "interface",
+      "desc": "类型变量的注解使用 / Annotated use of a type variable",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getAnnotatedBounds()",
+          "params": "",
+          "ret": "AnnotatedType[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "annotated-wildcard-type",
+      "name": "AnnotatedWildcardType",
+      "cn": "可注解通配符类型",
+      "type": "interface",
+      "desc": "通配符类型的注解使用 / Annotated use of a wildcard type",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getAnnotatedUpperBounds()",
+          "params": "",
+          "ret": "AnnotatedType[]"
+        },
+        {
+          "vis": "+",
+          "name": "getAnnotatedLowerBounds()",
+          "params": "",
+          "ret": "AnnotatedType[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-type"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "proxy",
+      "name": "Proxy",
+      "cn": "动态代理",
+      "type": "class",
+      "desc": "提供创建动态代理实例的静态方法 / Provides static methods to create dynamic proxy instances",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "newProxyInstance",
+          "params": "ClassLoader, Class[], InvocationHandler",
+          "ret": "Object"
+        },
+        {
+          "vis": "+",
+          "name": "getProxyClass",
+          "params": "ClassLoader, Class[]",
+          "ret": "Class"
+        },
+        {
+          "vis": "+",
+          "name": "isProxyClass",
+          "params": "Class",
+          "ret": "boolean"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [
+        {
+          "to": "invocation-handler",
+          "field": "handler"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "invocation-handler",
+      "name": "InvocationHandler",
+      "cn": "调用处理器",
+      "type": "interface",
+      "desc": "代理实例的调用处理程序所实现的接口 / Interface implemented by proxy invocation handlers",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "invoke",
+          "params": "Object, Method, Object[]",
+          "ret": "Object"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [
+        {
+          "to": "method",
+          "field": "method"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "modifier",
+      "name": "Modifier",
+      "cn": "修饰符解码工具",
+      "type": "utility",
+      "desc": "解码类与成员访问修饰符的静态工具类 / Utility to decode class and member access modifiers",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "isPublic",
+          "params": "int",
+          "ret": "boolean"
+        },
+        {
+          "vis": "+",
+          "name": "isStatic",
+          "params": "int",
+          "ret": "boolean"
+        },
+        {
+          "vis": "+",
+          "name": "isFinal",
+          "params": "int",
+          "ret": "boolean"
+        },
+        {
+          "vis": "+",
+          "name": "toString",
+          "params": "int",
+          "ret": "String"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "array",
+      "name": "Array",
+      "cn": "数组操作工具",
+      "type": "utility",
+      "desc": "动态创建与访问 Java 数组的静态工具类 / Utility to dynamically create and access arrays",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "newInstance",
+          "params": "Class, int",
+          "ret": "Object"
+        },
+        {
+          "vis": "+",
+          "name": "get",
+          "params": "Object, int",
+          "ret": "Object"
+        },
+        {
+          "vis": "+",
+          "name": "set",
+          "params": "Object, int, Object",
+          "ret": "void"
+        },
+        {
+          "vis": "+",
+          "name": "getLength",
+          "params": "Object",
+          "ret": "int"
+        }
+      ],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "reflective-operation-exception",
+      "name": "ReflectiveOperationException",
+      "cn": "反射操作异常(基类)",
+      "type": "exception",
+      "desc": "java.lang 中反射相关受检异常的基类 / Base checked exception for reflection operations (java.lang)",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "java-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "invocation-target-exception",
+      "name": "InvocationTargetException",
+      "cn": "调用目标异常",
+      "type": "exception",
+      "desc": "包装被调用方法或构造器抛出的异常 / Wraps the exception thrown by an invoked method or constructor",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getTargetException()",
+          "params": "",
+          "ret": "Throwable"
+        },
+        {
+          "vis": "+",
+          "name": "getCause()",
+          "params": "",
+          "ret": "Throwable"
+        }
+      ],
+      "extends": [
+        "reflective-operation-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "malformed-parameterized-type-exception",
+      "name": "MalformedParameterizedTypeException",
+      "cn": "畸形参数化类型异常",
+      "type": "exception",
+      "desc": "参数化类型语义格式错误时抛出 / Thrown on a semantically malformed parameterized type",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "runtime-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "malformed-parameters-exception",
+      "name": "MalformedParametersException",
+      "cn": "畸形参数异常",
+      "type": "exception",
+      "desc": "方法参数格式错误时抛出 / Thrown when method parameters are determined to be malformed",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "runtime-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "undeclared-throwable-exception",
+      "name": "UndeclaredThrowableException",
+      "cn": "未声明可抛异常",
+      "type": "exception",
+      "desc": "代理调用中处理程序抛出未声明的受检异常时抛出 / Thrown by a proxy when its handler throws an undeclared checked exception",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getUndeclaredThrowable()",
+          "params": "",
+          "ret": "Throwable"
+        }
+      ],
+      "extends": [
+        "runtime-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "inaccessible-object-exception",
+      "name": "InaccessibleObjectException",
+      "cn": "不可访问对象异常",
+      "type": "exception",
+      "desc": "无法抑制 Java 语言访问检查时抛出 / Thrown when a language access check cannot be suppressed",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "runtime-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "generic-signature-format-error",
+      "name": "GenericSignatureFormatError",
+      "cn": "泛型签名格式错误",
+      "type": "exception",
+      "desc": "反射方法遇到语法格式错误的签名属性时抛出 / Thrown when a reflection method encounters a malformed signature",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "java-error"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "java-exception",
+      "name": "Exception",
+      "cn": "异常(基类, java.lang)",
+      "type": "exception",
+      "desc": "java.lang.Exception 所有受检异常的基类 / Base class of all checked exceptions in java.lang",
+      "attrs": [],
+      "methods": [],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "java-error",
+      "name": "Error",
+      "cn": "错误(基类, java.lang)",
+      "type": "exception",
+      "desc": "java.lang.Error 所有错误的基类 / Base class of all errors in java.lang",
+      "attrs": [],
+      "methods": [],
+      "extends": [],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "runtime-exception",
+      "name": "RuntimeException",
+      "cn": "运行时异常(基类)",
+      "type": "exception",
+      "desc": "java.lang.RuntimeException 非受检异常的基类 / Base of all unchecked exceptions",
+      "attrs": [],
+      "methods": [],
+      "extends": [
+        "java-exception"
+      ],
+      "implements": [],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "package",
+      "name": "Package",
+      "cn": "包",
+      "type": "class",
+      "desc": "有关包（package）的元信息与注解 / Metadata and annotations about a package",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        },
+        {
+          "vis": "+",
+          "name": "getAnnotations()",
+          "params": "",
+          "ret": "Annotation[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [
+        {
+          "to": "class",
+          "field": "classes"
+        }
+      ],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    },
+    {
+      "id": "module",
+      "name": "Module",
+      "cn": "模块",
+      "type": "class",
+      "desc": "有关模块（JPMS）的元数据 / Metadata about a module (JPMS)",
+      "attrs": [],
+      "methods": [
+        {
+          "vis": "+",
+          "name": "getName()",
+          "params": "",
+          "ret": "String"
+        },
+        {
+          "vis": "+",
+          "name": "getPackages()",
+          "params": "",
+          "ret": "Package[]"
+        }
+      ],
+      "extends": [],
+      "implements": [
+        "annotated-element"
+      ],
+      "assoc": [],
+      "aggr": [],
+      "comp": [],
+      "deps": []
+    }
+  ]
+
+const byId = {};
+CLASSES.forEach(c => byId[c.id] = c);
+
+const RELATIONS = [];
+CLASSES.forEach(c => {
+  const push = (to, kind, field, viaDep) => {
+    if (byId[to]) RELATIONS.push({ from:c.id, to, kind, field, viaDep:!!viaDep });
+  };
+  (c.extends||[]).forEach(p => push(p,'generalization'));
+  (c.implements||[]).forEach(p => push(p,'realization'));
+  (c.assoc||[]).forEach(r => push(r.to,'association',r.field));
+  (c.aggr||[]).forEach(r => push(r.to,'aggregation',r.field));
+  (c.comp||[]).forEach(r => push(r.to,'composition',r.field));
+  (c.deps||[]).forEach(r => push(r.to,'dependency',r.field));
+});
+// 邻接（用于点击高亮）
+const ADJ = {};
+CLASSES.forEach(c => ADJ[c.id] = new Set());
+RELATIONS.forEach(r => { ADJ[r.from].add(r.to); ADJ[r.to].add(r.from); });
+
+/* ════════════════════════════════════════════════
+   关卡 3：渲染类卡片（精确复刻组件效果卡 CSS）
+   ════════════════════════════════════════════════ */
+const world = document.getElementById('world');
+const svg = document.getElementById('edges');
+
+function trClass(type){
+  return { class:'tr-class', interface:'tr-interface', abstract:'tr-abstract',
+           enum:'tr-enum', annotation:'tr-annot', exception:'tr-except', utility:'tr-utility' }[type] || 'tr-class';
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function buildCard(c){
+  const el = document.createElement('div');
+  el.className = 'uml-node t-' + c.type + (c.isCore ? ' t-core' : '');
+  el.dataset.id = c.id;
+  let html = '<div class="un-name">';
+  if (c.type==='interface') html += '<div class="un-stereotype">«interface»</div>';
+  else if (c.type==='enum') html += '<div class="un-stereotype">«enum»</div>';
+  else if (c.type==='annotation') html += '<div class="un-stereotype">@Annotation</div>';
+  html += '<div class="un-classname">'+esc(c.name)+'</div>';
+  html += '<div class="un-desc">'+esc(c.cn)+'</div></div>';
+
+  // 属性区
+  html += '<div class="un-separator"></div><div class="un-section un-content">';
+  if (!c.attrs || c.attrs.length===0){
+    html += '<div class="un-attr-line" style="color:#9ca3ab;">— 无字段 —</div>';
+  } else {
+    c.attrs.forEach((a,i) => {
+      const typeHtml = a.isTypeRef
+        ? '<span class="type-ref '+trClass(byId[a.typeRef]?byId[a.typeRef].type:'class')+'" data-target="'+a.typeRef+'">'+esc(a.type.replace(/List<([^>]+)>/,'$1[]'))+'</span>'
+        : esc(a.type);
+      html += '<div class="un-attr-line">'+a.vis+' '+esc(a.name)+': '+typeHtml+'</div>';
+    });
+  }
+  html += '</div>';
+
+  // 方法区
+  html += '<div class="un-separator"></div><div class="un-section un-content">';
+  if (!c.methods || c.methods.length===0){
+    html += '<div class="un-method-line" style="color:#9ca3ab;">— 无方法 —</div>';
+  } else {
+    c.methods.forEach(m => {
+      let params = m.params || '';
+      // 方法参数类型若引用已知类 -> type-ref
+      if (m.paramRefs && m.paramRefs.length){
+        m.paramRefs.forEach(ref => {
+          const rn = byId[ref] ? byId[ref].name : ref;
+          const re = new RegExp('\\b'+rn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');
+          params = params.replace(re, '<span class="type-ref '+trClass(byId[ref]?byId[ref].type:'class')+'" data-target="'+ref+'">'+rn+'</span>');
+        });
+      }
+      html += '<div class="un-method-line">'+m.vis+' '+esc(m.name)+'('+params+')'+(m.ret?' : '+esc(m.ret):'')+'</div>';
+    });
+  }
+  html += '</div>';
+
+  // 描述区
+  html += '<div class="un-separator"></div><div class="un-section un-desc-text">'+esc(c.desc)+'</div>';
+  el.innerHTML = html;
+  return el;
+}
+
+CLASSES.forEach(c => { c._el = buildCard(c); world.appendChild(c._el); });
+
+/* ════════════════════════════════════════════════
+   关卡 4：关系驱动布局（分层 + 森林居中 + 实测高度纵向展开）
+   ════════════════════════════════════════════════ */
+const COL_W = 320, BAND_GAP = 78, MIN_CARD_H = 110;
+function computeLayout(){
+  // 实测每张卡片宽高
+  CLASSES.forEach(c => { c._w = c._el.offsetWidth; c._h = c._el.offsetHeight; });
+  // 分层（longest path）
+  const layer = {};
+  const computeLayer = (id) => {
+    if (layer[id] !== undefined) return layer[id];
+    const c = byId[id];
+    const pars = (c.extends||[]).concat(c.implements||[]).filter(p => byId[p]);
+    if (pars.length === 0){ layer[id] = 0; return 0; }
+    let L = 0;
+    pars.forEach(p => { L = Math.max(L, computeLayer(p) + 1); });
+    layer[id] = L; return L;
+  };
+  CLASSES.forEach(c => computeLayer(c.id));
+  // 子节点映射（extends/implements）
+  const childrenMap = {};
+  CLASSES.forEach(c => childrenMap[c.id] = []);
+  CLASSES.forEach(c => {
+    (c.extends||[]).concat(c.implements||[]).forEach(p => {
+      if (byId[p] && p !== c.id) childrenMap[p].push(c.id);
+    });
+  });
+  // 森林布局：叶子顺序槽位，父居中于子
+  let nextSlot = 0;
+  const visited = new Set();
+  const place = (id) => {
+    if (visited.has(id)) return; visited.add(id);
+    const kids = childrenMap[id].filter(k => !visited.has(k));
+    if (kids.length === 0){ byId[id]._slot = nextSlot++; return; }
+    kids.forEach(k => place(k));
+    const slots = kids.map(k => byId[k]._slot);
+    byId[id]._slot = (Math.min(...slots) + Math.max(...slots)) / 2;
+  };
+  // 根 = 无父节点
+  CLASSES.filter(c => (c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]).length===0)
+         .forEach(c => place(c.id));
+  CLASSES.forEach(c => { if (!visited.has(c.id)) c._slot = nextSlot++; });
+  // 纵向：按层处理，y = max(父.y+父.h+GAP)
+  const order = [...CLASSES].sort((a,b) => layer[a.id]-layer[b.id]);
+  order.forEach(c => {
+    const pars = (c.extends||[]).concat(c.implements||[]).filter(p => byId[p]);
+    let y = 0;
+    pars.forEach(p => {
+      const py = byId[p]._y + byId[p]._h + BAND_GAP;
+      if (py > y) y = py;
+    });
+    c._x = c._slot * COL_W; c._y = y;
+  });
+  // 落位
+  let maxX = 0, maxY = 0;
+  CLASSES.forEach(c => {
+    c._el.style.left = c._x + 'px';
+    c._el.style.top  = c._y + 'px';
+    maxX = Math.max(maxX, c._x + c._w);
+    maxY = Math.max(maxY, c._y + c._h);
+  });
+  world.style.width  = (maxX + 200) + 'px';
+  world.style.height = (maxY + 200) + 'px';
+  svg.setAttribute('width', maxX + 200);
+  svg.setAttribute('height', maxY + 200);
+}
+
+/* ════════════════════════════════════════════════
+   关卡 5：碰撞检测 + 正交 A* 寻路（关系线算法子技能）
+   ════════════════════════════════════════════════ */
+const GRID = 16, MARGIN = 16;
+function buildObstacles(){
+  return CLASSES.map(c => ({ x:c._x, y:c._y, w:c._w, h:c._h }));
+}
+function pointHitsRect(p, r, m=MARGIN){
+  return p.x >= r.x-m && p.x <= r.x+r.w+m && p.y >= r.y-m && p.y <= r.y+r.h+m;
+}
+function pointInRect(p,r){ return p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h; }
+function segIntersectsSeg(p1,p2,p3,p4){
+  const d=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const d1=d(p3,p4,p1),d2=d(p3,p4,p2),d3=d(p1,p2,p3),d4=d(p1,p2,p4);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+function segIntersectsRect(a,b,rct,m=MARGIN){
+  const r={x:rct.x-m,y:rct.y-m,w:rct.w+2*m,h:rct.h+2*m};
+  if (pointInRect(a,r)||pointInRect(b,r)) return true;
+  const cs=[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.h},{x:r.x,y:r.y+r.h}];
+  for (let i=0;i<4;i++) if (segIntersectsSeg(a,b,cs[i],cs[(i+1)%4])) return true;
+  return false;
+}
+function pathCollides(path, obstacles, m=MARGIN){
+  for (let i=0;i<path.length-1;i++)
+    for (const ob of obstacles)
+      if (segIntersectsRect(path[i],path[i+1],ob,m)) return true;
+  return false;
+}
+class MinHeap{
+  constructor(){ this.a=[]; }
+  empty(){ return this.a.length===0; }
+  push(item,pri){ this.a.push({item,pri}); this._up(this.a.length-1); }
+  pop(){ const t=this.a[0],last=this.a.pop(); if(this.a.length){this.a[0]=last;this._down(0);} return t.item; }
+  _up(i){ while(i>0){ const p=(i-1)>>1; if(this.a[p].pri<=this.a[i].pri)break; [this.a[p],this.a[i]]=[this.a[i],this.a[p]]; i=p; } }
+  _down(i){ const n=this.a.length; while(true){ let l=2*i+1,r=2*i+2,s=i;
+    if(l<n&&this.a[l].pri<this.a[s].pri)s=l; if(r<n&&this.a[r].pri<this.a[s].pri)s=r;
+    if(s===i)break; [this.a[s],this.a[i]]=[this.a[i],this.a[s]]; i=s; } }
+}
+function buildGrid(worldW, worldH, obstacles, m=MARGIN){
+  const cols=Math.ceil(worldW/GRID), rows=Math.ceil(worldH/GRID);
+  const blocked=new Uint8Array(cols*rows);
+  obstacles.forEach(ob=>{
+    const c0=Math.floor((ob.x-m)/GRID), c1=Math.ceil((ob.x+ob.w+m)/GRID);
+    const r0=Math.floor((ob.y-m)/GRID), r1=Math.ceil((ob.y+ob.h+m)/GRID);
+    for(let r=Math.max(0,r0);r<Math.min(rows,r1);r++)
+      for(let c=Math.max(0,c0);c<Math.min(cols,c1);c++) blocked[r*cols+c]=1;
+  });
+  return {cols,rows,blocked};
+}
+function aStar(grid, start, end){
+  const {cols,rows,blocked}=grid;
+  const toIdx=(c,r)=>r*cols+c;
+  const idxS=toIdx(start.c,start.r), idxE=toIdx(end.c,end.r);
+  const g=new Map(), f=new Map(), came=new Map(), dir=new Map(), open=new MinHeap();
+  const h=(c,r)=>Math.abs(c-end.c)+Math.abs(r-end.r);
+  g.set(idxS,0); f.set(idxS,h(start.c,start.r)); open.push(idxS,f.get(idxS));
+  const neigh=[[1,0],[-1,0],[0,1],[0,-1]];
+  let expanded=0;
+  while(!open.empty()){
+    if(expanded++>60000) break;
+    const cur=open.pop(); if(cur===idxE) break;
+    const cc=cur%cols, cr=Math.floor(cur/cols);
+    for(const [dc,dr] of neigh){
+      const nc=cc+dc, nr=cr+dr;
+      if(nc<0||nr<0||nc>=cols||nr>=rows) continue;
+      const nIdx=toIdx(nc,nr); if(blocked[nIdx]) continue;
+      const turn=(dir.get(cur)!==undefined && dir.get(cur)!==dc+','+dr)?2:0;
+      const t=g.get(cur)+1+turn;
+      if(!g.has(nIdx)||t<g.get(nIdx)){
+        g.set(nIdx,t); f.set(nIdx,t+h(nc,nr)); came.set(nIdx,cur); dir.set(nIdx,dc+','+dr);
+        open.push(nIdx,f.get(nIdx));
+      }
+    }
+  }
+  if(!came.has(idxE)&&idxE!==idxS) return null;
+  const path=[]; let cur=idxE;
+  while(cur!==undefined){ const c=cur%cols,r=Math.floor(cur/cols);
+    path.push({x:c*GRID+GRID/2,y:r*GRID+GRID/2}); if(cur===idxS)break; cur=came.get(cur); }
+  return path.reverse();
+}
+function snapToGrid(p, grid){
+  let c=Math.round(p.x/GRID), r=Math.round(p.y/GRID);
+  c=Math.max(0,Math.min(grid.cols-1,c)); r=Math.max(0,Math.min(grid.rows-1,r));
+  if(!grid.blocked[r*grid.cols+c]) return {c,r};
+  for(let rad=1;rad<40;rad++){
+    for(let dr=-rad;dr<=rad;dr++) for(let dc=-rad;dc<=rad;dc++){
+      const nc=c+dc, nr=r+dr;
+      if(nc<0||nr<0||nc>=grid.cols||nr>=grid.rows) continue;
+      if(!grid.blocked[nr*grid.cols+nc]) return {c:nc,r:nr};
+    }
+  }
+  return {c,r};
+}
+function heuristicPath(s,e){
+  if (Math.abs(e.x-s.x) > Math.abs(e.y-s.y))
+    return [s,{x:e.x,y:s.y},e];
+  return [s,{x:s.x,y:e.y},e];
+}
+function simplify(path){
+  if(path.length<=2) return path;
+  const out=[path[0]];
+  for(let i=1;i<path.length-1;i++){
+    const a=out[out.length-1], b=path[i], c=path[i+1];
+    if(!((a.x===b.x&&b.x===c.x)||(a.y===b.y&&b.y===c.y))) out.push(b);
+  }
+  out.push(path[path.length-1]); return out;
+}
+let GRID_CACHE=null;
+function routeRelation(s,e,obstacles,useAstar=true){
+  const hp=heuristicPath(s,e);
+  if(!pathCollides(hp,obstacles)) return simplify(hp);
+  if(!useAstar) return simplify(hp);
+  if(!GRID_CACHE){
+    GRID_CACHE=buildGrid(parseFloat(world.style.width), parseFloat(world.style.height), obstacles, MARGIN);
+  }
+  const sc=snapToGrid(s,GRID_CACHE), ec=snapToGrid(e,GRID_CACHE);
+  const ap=aStar(GRID_CACHE,sc,ec);
+  return ap? simplify(ap) : simplify(hp);
+}
+
+/* ── 锚点计算（UMLLayoutConnector 思路，世界坐标） ── */
+function nameRegionPoints(c){
+  const nameEl=c._el.querySelector('.un-name');
+  const x=c._x, y=c._y, w=c._w;
+  const nt=nameEl.offsetTop, nh=nameEl.offsetHeight;
+  return {
+    top:{x:x+w/2, y:y+nt},
+    bottom:{x:x+w/2, y:y+nt+nh},
+    cardBottom:{x:x+w/2, y:y+c._h},
+    left:{x:x, y:y+nt+nh/2},
+    right:{x:x+w, y:y+nt+nh/2},
+  };
+}
+function typeRefAnchor(c, targetId){
+  const span=c._el.querySelector('.type-ref[data-target="'+targetId+'"]');
+  if(!span) return null;
+  return { x:c._x+span.offsetLeft+span.offsetWidth, y:c._y+span.offsetTop+span.offsetHeight/2 };
+}
+function bestNamePoint(c, start){
+  const pts=nameRegionPoints(c);
+  const cand=[pts.top,pts.bottom,pts.left,pts.right];
+  let best=cand[0], bd=Infinity;
+  cand.forEach(p=>{ const d=Math.hypot(p.x-start.x,p.y-start.y); if(d<bd){bd=d;best=p;} });
+  return best;
+}
+
+/* ════════════════════════════════════════════════
+   绘制所有关系线
+   ════════════════════════════════════════════════ */
+function drawEdges(useAstar=true){
+  // 清除旧线（保留 defs）
+  [...svg.querySelectorAll('.edge,.edge-label,.edge-flow')].forEach(n=>n.remove());
+  const obstacles=buildObstacles();
+  RELATIONS.forEach(r=>{
+    const from=byId[r.from], to=byId[r.to];
+    let s=null, e=null;
+    if(r.kind==='generalization'||r.kind==='realization'){
+      s=nameRegionPoints(from).top;
+      e=nameRegionPoints(to).cardBottom;
+    } else {
+      s=typeRefAnchor(from, r.to);
+      if(!s){ // 兜底：字段无 type-ref（如方法参数未渲染）则用类名区
+        s=nameRegionPoints(from).right;
+      }
+      e=bestNamePoint(to, s);
+    }
+    const path=routeRelation(s,e,obstacles,useAstar);
+    const poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    poly.setAttribute('points', path.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+    poly.setAttribute('class','edge'+(r.kind==='realization'||r.kind==='dependency'?' dashed':'')+(from.isCore||to.isCore?' edge-core':''));
+    // marker
+    if(r.kind==='generalization'||r.kind==='realization'){
+      poly.setAttribute('marker-end','url(#triHollow)');
+    } else if(r.kind==='association'||r.kind==='dependency'){
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    } else if(r.kind==='aggregation'){
+      poly.setAttribute('marker-start','url(#diaEmpty)');
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    } else if(r.kind==='composition'){
+      poly.setAttribute('marker-start','url(#diaSolid)');
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    }
+    poly.dataset.from=r.from; poly.dataset.to=r.to; poly.dataset.kind=r.kind;
+    svg.appendChild(poly);
+    // 流光叠加层（from→to，灯带式流向暗示关系走向）
+    const flow=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    flow.setAttribute('points', poly.getAttribute('points'));
+    flow.setAttribute('class','edge-flow'+(from.isCore||to.isCore?' edge-flow-core':''));
+    svg.appendChild(flow); poly._flow=flow;
+  });
+}
+
+/* ════════════════════════════════════════════════
+   交互平台：缩放 / 平移 / 拖拽 / 搜索 / 折叠 / 高亮
+   ════════════════════════════════════════════════ */
+let scale=0.65, tx=40, ty=70;
+const viewport=document.getElementById('viewport');
+function applyTransform(){
+  world.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
+}
+function zoomAt(mx,my,factor){
+  const wx=(mx-tx)/scale, wy=(my-ty)/scale;
+  scale=Math.max(0.2,Math.min(2.5,scale*factor));
+  tx=mx-wx*scale; ty=my-wy*scale; applyTransform();
+}
+viewport.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=viewport.getBoundingClientRect();
+  zoomAt(e.clientX-rect.left, e.clientY-rect.top, e.deltaY<0?1.12:0.89);
+},{passive:false});
+
+// 平移
+let panning=false, panSX=0, panSY=0, panTX=0, panTY=0;
+viewport.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.uml-node')) return; // 点卡片不平移
+  clearSelect(); selected=null;
+  panning=true; viewport.classList.add('panning');
+  panSX=e.clientX; panSY=e.clientY; panTX=tx; panTY=ty;
+  viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener('pointermove',e=>{
+  if(panning){ tx=panTX+(e.clientX-panSX); ty=panTY+(e.clientY-panSY); applyTransform(); }
+});
+viewport.addEventListener('pointerup',e=>{ panning=false; viewport.classList.remove('panning'); });
+
+// 节点拖拽
+let dragNode=null, dragOffX=0, dragOffY=0, dragMoved=false;
+world.addEventListener('pointerdown',e=>{
+  const node=e.target.closest('.uml-node'); if(!node) return;
+  e.stopPropagation();
+  dragNode=node; dragMoved=false;
+  const id=node.dataset.id; const c=byId[id];
+  dragOffX=(e.clientX - viewport.getBoundingClientRect().left - tx)/scale - c._x;
+  dragOffY=(e.clientY - viewport.getBoundingClientRect().top  - ty)/scale - c._y;
+  node.classList.add('dragging');
+  node.setPointerCapture(e.pointerId);
+});
+world.addEventListener('pointermove',e=>{
+  if(!dragNode) return;
+  dragMoved=true;
+  const id=dragNode.dataset.id; const c=byId[id];
+  c._x=(e.clientX - viewport.getBoundingClientRect().left - tx)/scale - dragOffX;
+  c._y=(e.clientY - viewport.getBoundingClientRect().top  - ty)/scale - dragOffY;
+  c._el.style.left=c._x+'px'; c._el.style.top=c._y+'px';
+  // 仅重绘与该节点相关的线（拖拽中快速启发式）
+  redrawEdgesFor(id, false);
+});
+world.addEventListener('pointerup',e=>{
+  if(!dragNode) return;
+  dragNode.classList.remove('dragging');
+  const wasDrag=dragMoved;
+  if(wasDrag){ GRID_CACHE=null; drawEdges(true); } // 拖拽结束用 A* 精修
+  dragNode=null; dragMoved=false;
+  if(!wasDrag){ const t=e.target.closest('.uml-node'); if(t) toggleSelect(t.dataset.id); }
+});
+
+function redrawEdgesFor(id, useAstar){
+  const obstacles=buildObstacles();
+  [...svg.querySelectorAll('.edge')].forEach(poly=>{
+    if(poly.dataset.from!==id && poly.dataset.to!==id) return;
+    const r=RELATIONS.find(x=>x.from===poly.dataset.from&&x.to===poly.dataset.to&&x.kind===poly.dataset.kind);
+    if(!r) return;
+    const from=byId[r.from], to=byId[r.to];
+    let s,e;
+    if(r.kind==='generalization'||r.kind==='realization'){ s=nameRegionPoints(from).top; e=nameRegionPoints(to).cardBottom; }
+    else { s=typeRefAnchor(from,r.to)||nameRegionPoints(from).right; e=bestNamePoint(to,s); }
+    const path=routeRelation(s,e,obstacles,useAstar);
+    const pts = path.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
+    poly.setAttribute('points', pts);
+    if(poly._flow) poly._flow.setAttribute('points', pts);
+  });
+}
+
+// 点击高亮关联
+let selected=null;
+function toggleSelect(id){
+  if(selected===id){ clearSelect(); selected=null; return; }
+  clearSelect(); selected=id;
+  ADJ[id].forEach(nid=> byId[nid]._el.classList.add('rel-hl'));
+  byId[id]._el.classList.add('rel-hl');
+  svg.querySelectorAll('.edge').forEach(p=>{
+    if(p.dataset.from===id||p.dataset.to===id) p.classList.add('hl');
+  });
+}
+function clearSelect(){
+  CLASSES.forEach(c=>c._el.classList.remove('rel-hl'));
+  svg.querySelectorAll('.edge.hl').forEach(p=>p.classList.remove('hl'));
+}
+
+// 搜索
+const searchInput=document.getElementById('search');
+searchInput.addEventListener('input',()=>{
+  const q=searchInput.value.trim().toLowerCase();
+  CLASSES.forEach(c=>{
+    c._el.classList.remove('search-hit','search-miss');
+    if(q && !(c.name.toLowerCase().includes(q)||c.cn.toLowerCase().includes(q))) c._el.classList.add('search-miss');
+    else if(q) c._el.classList.add('search-hit');
+  });
+});
+
+// 折叠 / 展开
+let folded=false;
+document.getElementById('btnFold').addEventListener('click',()=>{
+  folded=true; CLASSES.forEach(c=>c._el.classList.add('folded')); relayoutAfterFold();
+});
+document.getElementById('btnExpand').addEventListener('click',()=>{
+  folded=false; CLASSES.forEach(c=>c._el.classList.remove('folded')); relayoutAfterFold();
+});
+function relayoutAfterFold(){
+  // 重新实测高度
+  CLASSES.forEach(c=>{ c._h=c._el.offsetHeight; });
+  // 纵向重排（x 不变）
+  const layer={};
+  const cl=(id)=>{ if(layer[id]!==undefined)return layer[id];
+    const c=byId[id]; const pars=(c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]);
+    let L=0; pars.forEach(p=>L=Math.max(L,cl(p)+1)); layer[id]=L; return L; };
+  CLASSES.forEach(c=>cl(c.id));
+  const order=[...CLASSES].sort((a,b)=>layer[a.id]-layer[b.id]);
+  order.forEach(c=>{
+    const pars=(c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]);
+    let y=0; pars.forEach(p=>{ const py=byId[p]._y+byId[p]._h+BAND_GAP; if(py>y)y=py; });
+    c._y=y; c._el.style.top=c._y+'px';
+  });
+  let maxY=0; CLASSES.forEach(c=>maxY=Math.max(maxY,c._y+c._h));
+  world.style.height=(maxY+200)+'px'; svg.setAttribute('height',maxY+200);
+  GRID_CACHE=null; drawEdges(true);
+}
+
+// 缩放按钮
+document.getElementById('btnZoomIn').addEventListener('click',()=>zoomAt(viewport.clientWidth/2,viewport.clientHeight/2,1.15));
+document.getElementById('btnZoomOut').addEventListener('click',()=>zoomAt(viewport.clientWidth/2,viewport.clientHeight/2,0.87));
+document.getElementById('btnReset').addEventListener('click',()=>{ scale=0.65; tx=40; ty=70; applyTransform(); });
+document.getElementById('legClose').addEventListener('click',()=>document.getElementById('legend').style.display='none');
+
+/* ════════════════════════════════════════════════
+   启动
+   ════════════════════════════════════════════════ */
+function init(){
+  computeLayout();
+  GRID_CACHE=null;
+  drawEdges(true);
+  applyTransform();
+  document.getElementById('stats').textContent =
+    '类节点 '+CLASSES.length+' 个 · 关系线 '+RELATIONS.length+' 条';
+}
+// 等字体/布局稳定后渲染（保证 offset 测量准确）
+if(document.readyState==='complete') setTimeout(init,60);
+else window.addEventListener('load',()=>setTimeout(init,60));
+</script>
+</body>
+</html>

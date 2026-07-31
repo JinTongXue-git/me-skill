@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML 类图组件效果卡 — 全类型 × 全状态 × 全关系</title>
+<style>
+/* ════════════════════════════════════════════════
+   全局与排版
+   ════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background:#eef1f5; color:#1f2937; line-height:1.6;
+  padding:32px 16px 80px;
+}
+h1 { font-size:24px; font-weight:800; text-align:center; margin-bottom:6px; }
+h2 { font-size:17px; font-weight:700; margin:36px 0 14px; padding-left:12px;
+     border-left:4px solid #3b82f6; }
+h3 { font-size:14px; font-weight:600; margin:18px 0 10px; color:#4b5563; }
+p.note { font-size:13px; color:#6b7280; max-width:900px; margin:0 auto 20px;
+         text-align:center; }
+
+.container { max-width:1100px; margin:0 auto; }
+.row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.col { flex:0 0 auto; }
+
+/* ════════════════════════════════════════════════
+   类节点组件（核心）
+   ════════════════════════════════════════════════ */
+.uml-node {
+  display:inline-flex; flex-direction:column;
+  border-radius:5px; overflow:hidden;
+  background:#fff; min-width:170px;
+  transition:box-shadow .15s;
+}
+.uml-node:hover { box-shadow:0 4px 16px rgba(0,0,0,.10); }
+
+/* ─── 名称栏 ─── */
+.un-name {
+  padding:7px 10px 5px; text-align:center;
+  border-bottom:1.5px solid inherit; /* 继承父级 border-color */
+}
+.un-stereotype {
+  font-size:10px; color:#999999; letter-spacing:.5px;
+  line-height:1.3;
+}
+.un-classname {
+  font-size:15px; font-weight:700; color:#000000;
+  line-height:1.35; margin-top:1px;
+}
+.un-desc {
+  font-size:15px; color:#374151; font-weight:400;
+  line-height:1.35; margin-top:1px;
+}
+
+/* ─── 属性区 / 方法区 / 描述区 ─── */
+.un-section {
+  padding:0; position:relative;
+  /* 高度由内容撑开，不设固定高度 */
+}
+.un-separator {
+  height:0; border-top:1px solid #d1d5db; margin:0;
+}
+/* 空区域最小 10px + 可见分隔线 */
+.un-section-empty {
+  min-height:10px; padding:0;
+}
+
+.un-content {
+  padding:5px 9px; font-size:12.5px;
+  font-family:"SF Mono","Cascadia Code","Consolas",monospace;
+  line-height:1.75; color:#374151;
+}
+.un-content .un-attr-line,
+.un-content .un-method-line {
+  white-space:nowrap;
+}
+.un-desc-text {
+  padding:5px 10px; font-size:13px; color:#6b7280;
+  line-height:1.5;
+}
+
+/* ─── 字段内的类型引用框 ─── */
+.type-ref {
+  display:inline-block; padding:0 4px; border-radius:3px;
+  font-size:11.5px; font-weight:600; white-space:nowrap;
+  vertical-align:baseline; line-height:1.6;
+  cursor:default; border:1.2px solid transparent;
+}
+/* 按被引用类型的边框色着色 */
+.tr-class    { border-color:#1e40af; color:#1e40af; background:#eff6ff; }
+.tr-interface{ border-color:#16a34a; color:#16a34a; background:#f0fdf4; }
+.tr-abstract { border-color:#60a5fa; color:#2563eb; background:#eff6ff; }
+.tr-enum     { border-color:#7c3aed; color:#7c3aed; background:#f5f3ff; }
+.tr-annot    { border-color:#f59e0b; color:#d97706; background:#fffbeb; }
+.tr-except   { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+
+
+/* ════════════════════════════════════════════════
+   7 种类型配色（边框 + 填充 + 文字色）
+   ════════════════════════════════════════════════ */
+.t-class     { border:2px solid #1e40af; }
+.t-class .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-class .un-classname { color:#1e40af; }
+
+.t-interface { border:2px solid #16a34a; }
+.t-interface .un-name { background:#f0fdf4; border-bottom-color:#86efac; }
+.t-interface .un-classname { color:#16a34a; }
+
+.t-abstract  { border:2px solid #60a5fa; }
+.t-abstract .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-abstract .un-classname { color:#2563eb; font-style:italic; }
+
+.t-enum      { border:2.5px solid #7c3aed; }
+.t-enum .un-name { background:#f5f3ff; border-bottom-color:#c4b5fd; }
+.t-enum .un-classname { color:#7c3aed; }
+
+.t-annot     { border:2.5px solid #f59e0b; }
+.t-annot .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-annot .un-classname { color:#d97706; }
+
+.t-except    { border:2.5px solid #dc2626; }
+.t-except .un-name { background:#fef2f2; border-bottom-color:#fecaca; }
+.t-except .un-classname { color:#dc2626; }
+
+/* 核心类叠加 */
+.t-core {
+  box-shadow:
+    0 0 0 3px rgba(245,158,11,.35),
+    0 0 14px 3px rgba(245,158,11,.18);
+}
+.t-core .un-classname { color:#b45309 !important; }
+
+
+/* ════════════════════════════════════════════════
+   关系线 SVG 区域
+   ════════════════════════════════════════════════ */
+.rel-demo {
+  position:relative; width:100%; min-height:280px;
+  background:transparent; margin:12px 0;
+}
+.rel-demo svg { width:100%; height:auto; display:block; overflow:visible; }
+.rel-label { font-size:11px; fill:#4b5563; font-weight:600; }
+
+
+/* ════════════════════════════════════════════════
+   标签/标注
+   ════════════════════════════════════════════════ */
+.tag {
+  display:inline-block; font-size:11px; padding:2px 8px;
+  border-radius:99px; font-weight:600; letter-spacing:.3px;
+}
+.tag-blue  { background:#dbeafe; color:#1e40af; }
+.tag-green { background:#dcfce7; color:#16a34a; }
+.tag-gray  { background:#f3f4f6; color:#6b7280; }
+.caption {
+  font-size:12px; color:#6b7280; text-align:center;
+  margin-top:6px; line-height:1.45;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🧩 UML 类图组件效果卡</h1>
+<p class="note">全类型 × 展开/折叠/空内容 × 字段类型着色 × 6种关系从字段引出 — 供 AI 参考的精确视觉规范</p>
+
+<!-- ════════════════════════════════════════════════
+     第一部分：7 种类型 — 展开状态（有完整内容）
+     ════════════════════════════════════════════════ -->
+<h2>一、7 种类型 — 完整展开状态</h2>
+
+<div class="row">
+
+<!-- 1. Class -->
+<div class="col">
+  <div class="uml-node t-class">
+    <div class="un-name">
+      <div class="un-classname">Customer</div>
+      <div class="un-desc">客户</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">- id: Long</div>
+      <div class="un-attr-line">- name: String</div>
+      <div class="un-attr_line">- currentOrder: <span class="type-ref tr-class">Order</span></div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ placeOrder()</div>
+      <div class="un-method-line">+ getName(): String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">聚合根实体</div>
+  </div>
+  <div class="caption"><span class="tag tag-blue">Class</span> 边框 #1e40af · 填充 #eff6ff<br>类名 15px 加粗黑</div>
+</div>
+
+<!-- 2. Interface -->
+<div class="col">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line" style="color:#9ca3ab;">— 接口无字段 —</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ prompt(): RequestSpec</div>
+      <div class="un-method-line">+ call(): ResponseSpec</div>
+      <div class="un-method-line">+ stream(): StreamSpec</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Spring AI 2.0 主 API 入口</div>
+  </div>
+  <div class="caption"><span class="tag tag-green">Interface</span> 边框 #16a34a · 填充 #f0fdf4<br>stereotype 10px #999999</div>
+</div>
+
+<!-- 3. Abstract -->
+<div class="col">
+  <div class="uml-node t-abstract">
+    <div class="un-name">
+      <div class="un-classname">AbstractAdvisor</div>
+      <div class="un-desc">抽象顾问基类</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line"># order: int</div>
+      <div class="un-attr-line"># name: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line"># getOrder(): int</div>
+      <div class="un-method-line" style="font-style:italic;color:#6b7280;"># adviseCall(...)</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Advisor 链元素基类</div>
+  </div>
+  <div class="caption"><span class="tag tag-gray">Abstract</span> 边框 #60a5fa · 填充 #eff6ff<br>类名斜体</div>
+</div>
+
+<!-- 4. Enum -->
+<div class="col">
+  <div class="uml-node t-enum">
+    <div class="un-name">
+      <div class="un-stereotype">«enum»</div>
+      <div class="un-classname">OrderStatus</div>
+      <div class="un-desc">订单状态</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">PENDING</div>
+      <div class="un-attr-line">PAID</div>
+      <div class="un-attr-line">SHIPPED</div>
+      <div class="un-attr-line">COMPLETED</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ next(): OrderStatus</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">有限状态值集合</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#ede9fe;color:#7c3aed;">Enum</span> 边框 #7c3aed · 填充 #f5f3ff</div>
+</div>
+
+<!-- 5. Annotation -->
+<div class="col">
+  <div class="uml-node t-annot">
+    <div class="un-name">
+      <div class="un-stereotype">@Annotation</div>
+      <div class="un-classname">@Tool</div>
+      <div class="un-desc">工具注解</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">String description()</div>
+      <div class="un-attr-line">String name() default ""</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <!-- 注解没有方法区，显示为空 -->
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">标记方法为可调用工具</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fef3c7;color:#d97706;">@Annotation</span> 边框 #f59e0b · 填充 #fffbeb</div>
+</div>
+
+<!-- 6. Exception -->
+<div class="col">
+  <div class="uml-node t-except">
+    <div class="un-name">
+      <div class="un-classname">ToolException</div>
+      <div class="un-desc">工具调用异常</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">- toolName: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ getMessage(): String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">工具执行失败时抛出</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fee2e2;color:#dc2626;">Exception</span> 边框 #dc2626 · 填充 #fef2f2</div>
+</div>
+
+<!-- 7. Core (叠加在 Class 上) -->
+<div class="col">
+  <div class="uml-node t-class t-core">
+    <div class="un-name">
+      <div class="un-classname">ChatModel ★</div>
+      <div class="un-desc">底层模型接口</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line"># options: ChatOptions</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ call(): ChatResponse</div>
+      <div class="un-method-line">+ stream(): Flux&lt;ChatResponse&gt;</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">核心抽象 — LLM 调用入口</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fef3c7;color:#b45309;">Core ★</span> 琥珀发光叠加<br>不替换类型底色</div>
+</div>
+
+</div><!-- /row -->
+
+
+<!-- ════════════════════════════════════════════════
+     第二部分：折叠 vs 展开（空内容时的 10px 最小高度）
+     ════════════════════════════════════════════════ -->
+<h2>二、折叠 ↔ 展开（含空内容区域的 10px 最小高度）</h2>
+<p class="note">左：折叠态 = 仅名称栏 &nbsp;|&nbsp; 中：全展开但属性/方法/描述均为空 → 各区保留分隔线 + 10px 最小高度 &nbsp;|&nbsp; 右：有内容的正常展开态</p>
+
+<div class="row" style="justify-content:center; gap:48px;">
+
+<!-- 折叠态 -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+  </div>
+  <div class="caption"><b>折叠态</b><br>仅显示名称栏</div>
+</div>
+
+<!-- 全展开 — 空内容（10px min-height） -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface" style="min-width:200px;">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+  </div>
+  <div class="caption"><b>全展开 — 无属性/方法/描述</b><br>每区 10px 最小高度 + 分隔线可见<br>(实际空白区只有 10px，此处放大以便观察)</div>
+</div>
+
+<!-- 正常展开有内容 -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line" style="color:#9ca3ab;">— 无公开字段 —</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ prompt(): RequestSpec</div>
+      <div class="un-method-line">+ call(): ResponseSpec</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Spring AI 主 API</div>
+  </div>
+  <div class="caption"><b>正常展开 — 有内容</b><br>内容行数自动撑高对应区域</div>
+</div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════════════
+     第三部分：字段内类型引用着色
+     ════════════════════════════════════════════════ -->
+<h2>三、属性区内 — 字段类型引用的边框着色</h2>
+<p class="note">当属性的值类型是另一个类/接口/枚举等时，该类型名用<strong>被引用类型的边框色</strong>包裹。关系线从此字段内部延伸出去。</p>
+
+<div class="row" style="justify-content:center; gap:30px;">
+
+<div class="col">
+  <div class="uml-node t-class">
+    <div class="un-name">
+      <div class="un-classname">Customer</div>
+      <div class="un-desc">客户</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr_line">- currentOrder: <span class="type-ref tr-class">Order</span></div>
+      <div class="un-attr_line">- members: List&lt;<span class="type-ref tr-class">Employee</span>&gt;</div>
+      <div class="un-attr_line">- status: <span class="type-ref tr-enum">OrderStatus</span></div>
+      <div class="un-attr_line">- repo: <span class="type-ref tr-interface">Repository</span></div>
+      <div class="un-attr_line">- text: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+  </div>
+</div>
+
+<div class="col" style="padding-top:90px;">
+  <table style="font-size:12.5px; border-collapse:collapse; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.08);">
+    <thead><tr style="background:#f9fafb;"><th style="padding:8px 14px;text-align:left;border-bottom:1px solid #e5e7eb;">类型</th><th style="padding:8px 14px;text-align:left;border-bottom:1px solid #e5e7eb;">示例</th></tr></thead>
+    <tbody>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Class 类</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-class">Order</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Interface 接口</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-interface">Repository</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Enum 枚举</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-enum">OrderStatus</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Abstract 抽象</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-abstract">BaseEntity</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Annotation 注解</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-annot">@Autowired</span></td></tr>
+      <tr><td style="padding:6px 14px;">Exception 异常</td><td style="padding:6px 14px;"><span class="type-ref tr-except">IOException</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+
+</div><!-- /container -->
+
+</body>
+</html>

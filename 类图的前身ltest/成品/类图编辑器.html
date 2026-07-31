@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>类图编辑器（过渡工具 · 实时导出模板代码）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: #1f2937; }
+  body { display: flex; flex-direction: column; height: 100vh; background: #f3f4f6; }
+
+  /* ===== 顶部工具栏 ===== */
+  #toolbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px; background: #111827; color: #fff; flex: 0 0 auto;
+  }
+  #toolbar .title { font-weight: 600; margin-right: 10px; font-size: 14px; }
+  #toolbar button {
+    background: #374151; color: #fff; border: 1px solid #4b5563; border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer;
+  }
+  #toolbar button:hover { background: #4b5563; }
+  #toolbar button.active { background: #2563eb; border-color: #2563eb; }
+  #toolbar .sep { width: 1px; height: 22px; background: #4b5563; margin: 0 4px; }
+  #toolbar select, #toolbar input[type=text] {
+    background: #374151; color: #fff; border: 1px solid #4b5563; border-radius: 6px;
+    padding: 5px 8px; font-size: 13px;
+  }
+  #toolbar .hint { font-size: 12px; color: #9ca3af; margin-left: auto; }
+
+  /* ===== 主体三栏 ===== */
+  #main { display: flex; flex: 1 1 auto; min-height: 0; }
+
+  /* 左侧属性面板 */
+  #left {
+    width: 290px; flex: 0 0 auto; background: #fff; border-right: 1px solid #e5e7eb;
+    overflow-y: auto; padding: 12px;
+  }
+  #left h3 { margin: 0 0 8px; font-size: 14px; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 6px; }
+  #left .field { margin-bottom: 10px; }
+  #left label { display: block; font-size: 12px; color: #4b5563; margin-bottom: 3px; }
+  #left input[type=text], #left textarea, #left select {
+    width: 100%; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 8px; font-size: 13px;
+    font-family: inherit;
+  }
+  #left textarea { resize: vertical; min-height: 70px; font-family: "Consolas", "Microsoft YaHei", monospace; }
+  #left .row { display: flex; gap: 8px; }
+  #left .row > div { flex: 1; }
+  #left input[type=color] { width: 100%; height: 32px; border: 1px solid #d1d5db; border-radius: 6px; padding: 2px; cursor: pointer; }
+  #left .radio-row { display: flex; gap: 10px; font-size: 13px; align-items: center; }
+  #left .radio-row label { display: inline; margin: 0; color: #1f2937; cursor: pointer; }
+  #left .tip { font-size: 12px; color: #9ca3af; line-height: 1.5; }
+  #left .del-btn { background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 8px; width: 100%; cursor: pointer; font-size: 13px; margin-top: 6px; }
+  #left .del-btn:hover { background: #b91c1c; }
+
+  /* 中间画布 */
+  #center { flex: 1 1 auto; overflow: auto; position: relative; background: #fafafa;
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px); background-size: 22px 22px; }
+  #canvas-content { position: relative; width: 3200px; height: 2200px; }
+  #edges { position: absolute; left: 0; top: 0; width: 3200px; height: 2200px; pointer-events: none; }
+  #edges path.hit { pointer-events: stroke; cursor: pointer; stroke: transparent; stroke-width: 14px; fill: none; }
+  #edges path.line { pointer-events: none; fill: none; }
+
+  .node {
+    position: absolute; background: #fff; border: 2px solid #374151; border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12); cursor: move; user-select: none; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .node.selected { outline: 3px solid #2563eb; outline-offset: 0; }
+  .node.connect-from { outline: 3px dashed #f59e0b; }
+  .node .node-name {
+    padding: 6px 8px; text-align: center; font-weight: bold; border-bottom: 1px solid #9ca3af;
+    background: #f9fafb; word-break: break-word;
+  }
+  .node .node-name.abstract { font-style: italic; }
+  .node .node-attrs, .node .node-methods { padding: 5px 8px; font-size: 12px; line-height: 1.5; }
+  .node .node-methods { border-top: 1px solid #e5e7eb; }
+  .node .node-attrs div, .node .node-methods div { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .node .resize-handle {
+    position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize;
+    background: linear-gradient(135deg, transparent 50%, #9ca3af 50%); border-radius: 0 0 2px 0;
+  }
+  .node.is-core .node-name { background: #fef3c7; color: #b45309; }
+
+  /* 右侧代码框 */
+  #right { width: 380px; flex: 0 0 auto; background: #1e293b; display: flex; flex-direction: column; }
+  #right h3 { margin: 0; padding: 10px 12px; font-size: 13px; color: #e2e8f0; background: #0f172a; display:flex; justify-content: space-between; align-items: center; }
+  #right .copy-btn { background: #2563eb; color: #fff; border: none; border-radius: 5px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  #right .copy-btn:hover { background: #1d4ed8; }
+  #code {
+    flex: 1 1 auto; width: 100%; border: none; resize: none; background: #1e293b; color: #a5d6ff;
+    font-family: "Consolas", "SF Mono", monospace; font-size: 12px; line-height: 1.5; padding: 12px;
+    white-space: pre; tab-size: 2;
+  }
+  #right .note { padding: 8px 12px; font-size: 11px; color: #94a3b8; background: #0f172a; line-height: 1.5; }
+
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px;
+    opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <span class="title">🎨 类图编辑器</span>
+  <button id="add-class">＋ 类</button>
+  <button id="add-interface">＋ 接口</button>
+  <button id="add-abstract">＋ 抽象类</button>
+  <button id="add-enum">＋ 枚举</button>
+  <span class="sep"></span>
+  <button id="connect-btn">🔗 连线模式</button>
+  <select id="rel-type">
+    <option value="associate">关联 associate</option>
+    <option value="inherit">继承 inherit</option>
+    <option value="implement">实现 implement</option>
+    <option value="aggregate">聚合 aggregate</option>
+    <option value="compose">组合 compose</option>
+    <option value="depend">依赖 depend</option>
+  </select>
+  <input type="text" id="rel-label" placeholder="关系标签(可选)" style="width:120px">
+  <span class="sep"></span>
+  <button id="delete-btn">🗑 删除选中</button>
+  <span class="hint">拖拽节点移动 · 右下角缩放 · 双击节点重命名</span>
+</div>
+
+<div id="main">
+  <!-- 左：属性 -->
+  <div id="left">
+    <div id="panel"></div>
+  </div>
+
+  <!-- 中：画布 -->
+  <div id="center">
+    <div id="canvas-content">
+      <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="m-arrow" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10" fill="none" stroke="context-stroke" stroke-width="1.5"/>
+          </marker>
+          <marker id="m-triangle" markerWidth="14" markerHeight="14" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L12,6 L0,12 Z" fill="#ffffff" stroke="context-stroke" stroke-width="1.5"/>
+          </marker>
+          <marker id="m-diamond-h" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,6 L8,0 L16,6 L8,12 Z" fill="#ffffff" stroke="context-stroke" stroke-width="1.5"/>
+          </marker>
+          <marker id="m-diamond-f" markerWidth="18" markerHeight="12" refX="16" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,6 L8,0 L16,6 L8,12 Z" fill="context-stroke" stroke="context-stroke" stroke-width="1.5"/>
+          </marker>
+        </defs>
+      </svg>
+      <!-- 节点由 JS 注入 -->
+    </div>
+  </div>
+
+  <!-- 右：代码 -->
+  <div id="right">
+    <h3><span>📋 实时导出的模板代码</span><button class="copy-btn" id="copy-code">复制</button></h3>
+    <textarea id="code" readonly spellcheck="false"></textarea>
+    <div class="note">把这段代码复制给助手，即可作为画类图的「规范模板」。编辑器的每一次拖动 / 调色 / 改字都会实时反映在这里。</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ======================= 状态 ======================= */
+const state = {
+  classes: [],
+  relationships: [],
+  selectedNodeId: null,
+  selectedRelIdx: null,
+  connectFrom: null,   // 连线模式下的起点节点 id
+  connectMode: false,
+};
+
+let uidCounter = 0;
+function uid(prefix) { uidCounter++; return prefix + "_" + Date.now().toString(36) + "_" + uidCounter; }
+
+const DEFAULT_STYLE = () => ({
+  bgColor: "#ffffff",
+  borderColor: "#374151",
+  borderWidth: 2,
+  nameFont:   { size: 14, weight: "bold",   color: "#111827" },
+  attrFont:   { size: 12, weight: "normal", color: "#374151" },
+  methodFont: { size: 12, weight: "normal", color: "#374151" },
+});
+
+/* ======================= DOM 引用 ======================= */
+const canvasContent = document.getElementById("canvas-content");
+const edgesSvg = document.getElementById("edges");
+const panel = document.getElementById("panel");
+const codeBox = document.getElementById("code");
+const center = document.getElementById("center");
+
+/* ======================= 工具函数 ======================= */
+function getNode(id) { return state.classes.find(c => c.id === id); }
+
+function parseMembers(text) {
+  return text.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const v = (l[0] === "+" || l[0] === "-" || l[0] === "#" || l[0] === "~") ? l[0] : "+";
+    const rest = ((l[0] === "+" || l[0] === "-" || l[0] === "#" || l[0] === "~") ? l.slice(1) : l).trim();
+    return { visibility: v, text: rest };
+  });
+}
+function membersToText(members) {
+  return (members || []).map(m => m.visibility + " " + m.text).join("\n");
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c])); }
+
+/* 计算矩形边框与指向 target 的交点（target 为 {x,y} 中心点） */
+function borderPoint(n, tx, ty) {
+  const cx = n.x + n.width / 2, cy = n.y + n.height / 2;
+  const dx = tx - cx, dy = ty - cy;
+  if (dx === 0 && dy === 0) return { x: cx, y: cy };
+  const hw = n.width / 2, hh = n.height / 2;
+  const scale = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
+  return { x: cx + dx * scale, y: cy + dy * scale };
+}
+
+/* ======================= 节点渲染 ======================= */
+function renderNode(node) {
+  let el = document.getElementById("node-" + node.id);
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "node";
+    el.id = "node-" + node.id;
+    canvasContent.appendChild(el);
+    attachNodeEvents(el, node);
+  }
+  el.style.left = node.x + "px";
+  el.style.top = node.y + "px";
+  el.style.width = node.width + "px";
+  el.style.height = node.height + "px";
+  el.style.background = node.style.bgColor;
+  el.style.borderColor = node.style.borderColor;
+  el.style.borderWidth = node.style.borderWidth + "px";
+  el.classList.toggle("selected", state.selectedNodeId === node.id);
+  el.classList.toggle("connect-from", state.connectFrom === node.id);
+  el.classList.toggle("is-core", !!node.isCore);
+
+  const nf = node.style.nameFont;
+  const af = node.style.attrFont;
+  const mf = node.style.methodFont;
+
+  let prefix = "";
+  if (node.type === "interface") prefix = "«interface» ";
+  else if (node.type === "enum") prefix = "«enum» ";
+  else if (node.type === "abstract") prefix = "«abstract» ";
+
+  const nameDiv = `<div class="node-name ${node.type==='abstract'?'abstract':''}" style="font-size:${nf.size}px;font-weight:${nf.weight};color:${nf.color}">${esc(prefix + node.name)}</div>`;
+  const attrsDiv = node.attributes.length
+    ? `<div class="node-attrs" style="font-size:${af.size}px;font-weight:${af.weight};color:${af.color}">`
+        + node.attributes.map(a => `<div>${esc(a.visibility + " " + a.text)}</div>`).join("") + `</div>`
+    : "";
+  const methodsDiv = node.methods.length
+    ? `<div class="node-methods" style="font-size:${mf.size}px;font-weight:${mf.weight};color:${mf.color}">`
+        + node.methods.map(m => `<div>${esc(m.visibility + " " + m.text)}</div>`).join("") + `</div>`
+    : "";
+
+  el.innerHTML = nameDiv + attrsDiv + methodsDiv + `<div class="resize-handle"></div>`;
+  // resize handle 需要单独绑定（innerHTML 重绘后）
+  attachResize(el, node);
+}
+
+function renderAllNodes() { state.classes.forEach(renderNode); }
+
+/* ======================= 关系渲染 ======================= */
+function renderRelationships() {
+  // 清除旧的（保留 defs）
+  Array.from(edgesSvg.querySelectorAll("g.rel")).forEach(g => g.remove());
+
+  state.relationships.forEach((r, idx) => {
+    const a = getNode(r.from), b = getNode(r.to);
+    if (!a || !b) return;
+    const ac = { x: a.x + a.width/2, y: a.y + a.height/2 };
+    const bc = { x: b.x + b.width/2, y: b.y + b.height/2 };
+    const p1 = borderPoint(a, bc.x, bc.y);
+    const p2 = borderPoint(b, ac.x, ac.y);
+
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "rel");
+    g.dataset.idx = idx;
+
+    const color = r.color || "#374151";
+    const dash = (r.type === "implement" || r.type === "depend") ? "6 4" : "";
+    let mStart = "", mEnd = "";
+    if (r.type === "aggregate") mStart = "url(#m-diamond-h)";
+    else if (r.type === "compose") mStart = "url(#m-diamond-f)";
+    else if (r.type === "inherit" || r.type === "implement") mEnd = "url(#m-triangle)";
+    else mEnd = "url(#m-arrow)";
+
+    const d = `M ${p1.x},${p1.y} L ${p2.x},${p2.y}`;
+    // 命中区域
+    const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    hit.setAttribute("class", "hit"); hit.setAttribute("d", d);
+    hit.addEventListener("click", (e) => { e.stopPropagation(); selectRel(idx); });
+    // 可见线
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    line.setAttribute("class", "line");
+    line.setAttribute("d", d);
+    line.setAttribute("stroke", color);
+    line.setAttribute("stroke-width", (state.selectedRelIdx === idx) ? 3.5 : 2);
+    if (dash) line.setAttribute("stroke-dasharray", dash);
+    if (mStart) line.setAttribute("marker-start", mStart);
+    if (mEnd) line.setAttribute("marker-end", mEnd);
+
+    g.appendChild(hit); g.appendChild(line);
+
+    // 标签
+    if (r.label) {
+      const mx = (p1.x + p2.x)/2, my = (p1.y + p2.y)/2;
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", mx); t.setAttribute("y", my - 4);
+      t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "11");
+      t.setAttribute("fill", color); t.setAttribute("stroke", "#fafafa"); t.setAttribute("stroke-width", "3"); t.setAttribute("paint-order", "stroke");
+      t.textContent = r.label;
+      g.appendChild(t);
+    }
+    edgesSvg.appendChild(g);
+  });
+}
+
+/* ======================= 交互：节点拖拽 / 缩放 ======================= */
+function attachNodeEvents(el, node) {
+  el.addEventListener("pointerdown", (e) => {
+    if (e.target.classList.contains("resize-handle")) return;
+    if (state.connectMode) { handleConnectClick(node.id); return; }
+    selectNode(node.id);
+    const startX = e.clientX, startY = e.clientY;
+    const ox = node.x, oy = node.y;
+    el.setPointerCapture(e.pointerId);
+    function move(ev) {
+      node.x = Math.max(0, ox + (ev.clientX - startX));
+      node.y = Math.max(0, oy + (ev.clientY - startY));
+      el.style.left = node.x + "px"; el.style.top = node.y + "px";
+      renderRelationships(); updateCode();
+    }
+    function up(ev) { el.releasePointerCapture(e.pointerId); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); }
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+  });
+  el.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    const name = prompt("修改类名：", node.name);
+    if (name !== null && name.trim()) { node.name = name.trim(); renderNode(node); updateCode(); }
+  });
+}
+
+function attachResize(el, node) {
+  const handle = el.querySelector(".resize-handle");
+  if (!handle) return;
+  handle.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    selectNode(node.id);
+    const startX = e.clientX, startY = e.clientY;
+    const ow = node.width, oh = node.height;
+    handle.setPointerCapture(e.pointerId);
+    function move(ev) {
+      node.width = Math.max(120, ow + (ev.clientX - startX));
+      node.height = Math.max(70, oh + (ev.clientY - startY));
+      el.style.width = node.width + "px"; el.style.height = node.height + "px";
+      renderRelationships(); updateCode();
+    }
+    function up(ev) { handle.releasePointerCapture(e.pointerId); handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); }
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+  });
+}
+
+/* ======================= 选择 ======================= */
+function selectNode(id) {
+  state.selectedNodeId = id;
+  state.selectedRelIdx = null;
+  state.classes.forEach(c => { const el = document.getElementById("node-"+c.id); if (el) el.classList.toggle("selected", c.id === id); });
+  buildNodePanel(getNode(id));
+}
+function selectRel(idx) {
+  state.selectedRelIdx = idx;
+  state.selectedNodeId = null;
+  state.classes.forEach(c => { const el = document.getElementById("node-"+c.id); if (el) el.classList.remove("selected"); });
+  renderRelationships();
+  buildRelPanel(idx);
+}
+function clearSelection() {
+  state.selectedNodeId = null; state.selectedRelIdx = null; state.connectFrom = null;
+  state.classes.forEach(c => { const el = document.getElementById("node-"+c.id); if (el) el.classList.remove("selected","connect-from"); });
+  buildGlobalPanel();
+}
+center.addEventListener("pointerdown", (e) => { if (e.target === center || e.target === canvasContent || e.target === edgesSvg) clearSelection(); });
+
+/* ======================= 连线模式 ======================= */
+function setConnectMode(on) {
+  state.connectMode = on;
+  state.connectFrom = null;
+  document.getElementById("connect-btn").classList.toggle("active", on);
+  state.classes.forEach(c => { const el = document.getElementById("node-"+c.id); if (el) el.classList.remove("connect-from"); });
+  if (!on) buildGlobalPanel();
+}
+function handleConnectClick(id) {
+  if (!state.connectFrom) {
+    state.connectFrom = id;
+    const el = document.getElementById("node-"+id); if (el) el.classList.add("connect-from");
+    return;
+  }
+  if (state.connectFrom === id) return;
+  const type = document.getElementById("rel-type").value;
+  const label = document.getElementById("rel-label").value.trim();
+  state.relationships.push({ from: state.connectFrom, to: id, type, label, color: "#374151" });
+  const el = document.getElementById("node-"+state.connectFrom); if (el) el.classList.remove("connect-from");
+  state.connectFrom = null;
+  renderRelationships(); updateCode();
+  toast("已添加关系：" + type + (label ? " ("+label+")" : ""));
+}
+
+/* ======================= 添加类 ======================= */
+function addClass(type) {
+  const n = state.classes.length;
+  const node = {
+    id: uid("cls"),
+    name: (type === "interface" ? "NewInterface" : type === "abstract" ? "NewAbstract" : type === "enum" ? "NewEnum" : "NewClass") + (n+1),
+    cnName: "说明",
+    type: type,
+    x: 80 + (n % 5) * 60, y: 60 + (n % 5) * 50,
+    width: 200, height: 120,
+    isCore: false,
+    style: DEFAULT_STYLE(),
+    attributes: [ { visibility: "+", text: "field : Type" } ],
+    methods: [ { visibility: "+", text: "method() : ReturnType" } ],
+  };
+  state.classes.push(node);
+  renderNode(node); renderRelationships(); updateCode();
+  selectNode(node.id);
+}
+
+/* ======================= 删除 ======================= */
+function deleteSelected() {
+  if (state.selectedNodeId) {
+    const id = state.selectedNodeId;
+    state.classes = state.classes.filter(c => c.id !== id);
+    state.relationships = state.relationships.filter(r => r.from !== id && r.to !== id);
+    const el = document.getElementById("node-"+id); if (el) el.remove();
+    state.selectedNodeId = null;
+    renderRelationships(); updateCode(); buildGlobalPanel();
+  } else if (state.selectedRelIdx !== null) {
+    state.relationships.splice(state.selectedRelIdx, 1);
+    state.selectedRelIdx = null;
+    renderRelationships(); updateCode(); buildGlobalPanel();
+  }
+}
+
+/* ======================= 属性面板 ======================= */
+function buildGlobalPanel() {
+  panel.innerHTML = `<h3>💡 操作指引</h3>
+    <p class="tip">1. 顶部「＋类 / 接口 / 抽象类 / 枚举」新增节点。<br>
+    2. 拖拽节点移动，右下角拖拽缩放。<br>
+    3. 双击节点可重命名。<br>
+    4. 点「🔗 连线模式」后依次点两个节点即可连线，连线前可选关系类型与标签。<br>
+    5. 选中节点 / 关系后在此面板调样式。<br>
+    6. 右侧代码框实时同步，点「复制」即可把模板交给助手。</p>`;
+}
+
+function buildNodePanel(node) {
+  if (!node) { buildGlobalPanel(); return; }
+  panel.innerHTML = `
+    <h3>✏️ 节点属性</h3>
+    <div class="field"><label>类名 (英文)</label><input type="text" id="f-name" value="${esc(node.name)}"></div>
+    <div class="field"><label>中文说明</label><input type="text" id="f-cn" value="${esc(node.cnName)}"></div>
+    <div class="field"><label>类型</label>
+      <div class="radio-row">
+        <label><input type="radio" name="ftype" value="class" ${node.type==='class'?'checked':''}> 类</label>
+        <label><input type="radio" name="ftype" value="interface" ${node.type==='interface'?'checked':''}> 接口</label>
+        <label><input type="radio" name="ftype" value="abstract" ${node.type==='abstract'?'checked':''}> 抽象</label>
+        <label><input type="radio" name="ftype" value="enum" ${node.type==='enum'?'checked':''}> 枚举</label>
+      </div>
+    </div>
+    <div class="field"><label><input type="checkbox" id="f-core" ${node.isCore?'checked':''}> 设为「核心类」(高亮)</label></div>
+
+    <h3>🎨 背景 / 边框</h3>
+    <div class="row">
+      <div class="field"><label>背景色</label><input type="color" id="f-bg" value="${node.style.bgColor}"></div>
+      <div class="field"><label>边框色</label><input type="color" id="f-bd" value="${node.style.borderColor}"></div>
+    </div>
+    <div class="field"><label>边框粗细 (px)</label><input type="number" id="f-bw" min="0" max="8" step="0.5" value="${node.style.borderWidth}"></div>
+
+    <h3>🔤 字体（类名 / 属性 / 方法）</h3>
+    <div class="field"><label>类名颜色</label><input type="color" id="f-nc" value="${node.style.nameFont.color}"></div>
+    <div class="row">
+      <div class="field"><label>类名大小</label><input type="number" id="f-ns" min="9" max="28" value="${node.style.nameFont.size}"></div>
+      <div class="field"><label>类名粗细</label>
+        <select id="f-nw"><option value="normal" ${node.style.nameFont.weight==='normal'?'selected':''}>常规</option><option value="bold" ${node.style.nameFont.weight==='bold'?'selected':''}>加粗</option></select>
+      </div>
+    </div>
+    <div class="field"><label>属性颜色</label><input type="color" id="f-ac" value="${node.style.attrFont.color}"></div>
+    <div class="row">
+      <div class="field"><label>属性大小</label><input type="number" id="f-as" min="9" max="24" value="${node.style.attrFont.size}"></div>
+      <div class="field"><label>属性粗细</label>
+        <select id="f-aw"><option value="normal" ${node.style.attrFont.weight==='normal'?'selected':''}>常规</option><option value="bold" ${node.style.attrFont.weight==='bold'?'selected':''}>加粗</option></select>
+      </div>
+    </div>
+    <div class="field"><label>方法颜色</label><input type="color" id="f-mc" value="${node.style.methodFont.color}"></div>
+    <div class="row">
+      <div class="field"><label>方法大小</label><input type="number" id="f-ms" min="9" max="24" value="${node.style.methodFont.size}"></div>
+      <div class="field"><label>方法粗细</label>
+        <select id="f-mw"><option value="normal" ${node.style.methodFont.weight==='normal'?'selected':''}>常规</option><option value="bold" ${node.style.methodFont.weight==='bold'?'selected':''}>加粗</option></select>
+      </div>
+    </div>
+
+    <h3>📦 成员（每行一个）</h3>
+    <div class="field"><label>属性（格式：+ 名 : 类型）</label><textarea id="f-attrs">${esc(membersToText(node.attributes))}</textarea></div>
+    <div class="field"><label>方法（格式：+ 名() : 返回）</label><textarea id="f-methods">${esc(membersToText(node.methods))}</textarea></div>
+
+    <button class="del-btn" id="f-del">🗑 删除此节点</button>
+  `;
+
+  const bind = (sel, ev, fn) => { const e = document.getElementById(sel); if (e) e.addEventListener(ev, fn); };
+  bind("f-name", "input", e => { node.name = e.target.value; renderNode(node); updateCode(); });
+  bind("f-cn", "input", e => { node.cnName = e.target.value; updateCode(); });
+  bind("f-core", "change", e => { node.isCore = e.target.checked; renderNode(node); updateCode(); });
+  document.querySelectorAll('input[name=ftype]').forEach(r => r.addEventListener("change", e => {
+    if (e.target.checked) { node.type = e.target.value; renderNode(node); updateCode(); }
+  }));
+  bind("f-bg", "input", e => { node.style.bgColor = e.target.value; renderNode(node); updateCode(); });
+  bind("f-bd", "input", e => { node.style.borderColor = e.target.value; renderNode(node); updateCode(); });
+  bind("f-bw", "input", e => { node.style.borderWidth = parseFloat(e.target.value)||2; renderNode(node); updateCode(); });
+  bind("f-nc", "input", e => { node.style.nameFont.color = e.target.value; renderNode(node); updateCode(); });
+  bind("f-ns", "input", e => { node.style.nameFont.size = parseInt(e.target.value)||14; renderNode(node); updateCode(); });
+  bind("f-nw", "change", e => { node.style.nameFont.weight = e.target.value; renderNode(node); updateCode(); });
+  bind("f-ac", "input", e => { node.style.attrFont.color = e.target.value; renderNode(node); updateCode(); });
+  bind("f-as", "input", e => { node.style.attrFont.size = parseInt(e.target.value)||12; renderNode(node); updateCode(); });
+  bind("f-aw", "change", e => { node.style.attrFont.weight = e.target.value; renderNode(node); updateCode(); });
+  bind("f-mc", "input", e => { node.style.methodFont.color = e.target.value; renderNode(node); updateCode(); });
+  bind("f-ms", "input", e => { node.style.methodFont.size = parseInt(e.target.value)||12; renderNode(node); updateCode(); });
+  bind("f-mw", "change", e => { node.style.methodFont.weight = e.target.value; renderNode(node); updateCode(); });
+  bind("f-attrs", "input", e => { node.attributes = parseMembers(e.target.value); renderNode(node); updateCode(); });
+  bind("f-methods", "input", e => { node.methods = parseMembers(e.target.value); renderNode(node); updateCode(); });
+  bind("f-del", "click", deleteSelected);
+}
+
+function buildRelPanel(idx) {
+  const r = state.relationships[idx];
+  if (!r) { buildGlobalPanel(); return; }
+  const a = getNode(r.from), b = getNode(r.to);
+  panel.innerHTML = `
+    <h3>🔗 关系属性</h3>
+    <p class="tip">${esc(a?a.name:'?')} → ${esc(b?b.name:'?')}</p>
+    <div class="field"><label>关系类型</label>
+      <select id="r-type">
+        <option value="associate" ${r.type==='associate'?'selected':''}>关联 associate</option>
+        <option value="inherit" ${r.type==='inherit'?'selected':''}>继承 inherit</option>
+        <option value="implement" ${r.type==='implement'?'selected':''}>实现 implement</option>
+        <option value="aggregate" ${r.type==='aggregate'?'selected':''}>聚合 aggregate</option>
+        <option value="compose" ${r.type==='compose'?'selected':''}>组合 compose</option>
+        <option value="depend" ${r.type==='depend'?'selected':''}>依赖 depend</option>
+      </select>
+    </div>
+    <div class="field"><label>关系标签</label><input type="text" id="r-label" value="${esc(r.label||'')}"></div>
+    <div class="field"><label>线条颜色</label><input type="color" id="r-color" value="${r.color||'#374151'}"></div>
+    <button class="del-btn" id="r-del">🗑 删除此关系</button>
+  `;
+  document.getElementById("r-type").addEventListener("change", e => { r.type = e.target.value; renderRelationships(); updateCode(); });
+  document.getElementById("r-label").addEventListener("input", e => { r.label = e.target.value; renderRelationships(); updateCode(); });
+  document.getElementById("r-color").addEventListener("input", e => { r.color = e.target.value; renderRelationships(); updateCode(); });
+  document.getElementById("r-del").addEventListener("click", deleteSelected);
+}
+
+/* ======================= 代码导出 ======================= */
+function genCode() {
+  const cls = state.classes.map(c => {
+    const a = JSON.stringify(c.attributes);
+    const m = JSON.stringify(c.methods);
+    return `  {
+    id: ${JSON.stringify(c.id)},
+    name: ${JSON.stringify(c.name)},
+    cnName: ${JSON.stringify(c.cnName)},
+    type: ${JSON.stringify(c.type)},
+    x: ${Math.round(c.x)}, y: ${Math.round(c.y)}, width: ${Math.round(c.width)}, height: ${Math.round(c.height)},
+    isCore: ${!!c.isCore},
+    style: {
+      bgColor: ${JSON.stringify(c.style.bgColor)},
+      borderColor: ${JSON.stringify(c.style.borderColor)},
+      borderWidth: ${c.style.borderWidth},
+      nameFont:   { size: ${c.style.nameFont.size}, weight: ${JSON.stringify(c.style.nameFont.weight)}, color: ${JSON.stringify(c.style.nameFont.color)} },
+      attrFont:   { size: ${c.style.attrFont.size}, weight: ${JSON.stringify(c.style.attrFont.weight)}, color: ${JSON.stringify(c.style.attrFont.color)} },
+      methodFont: { size: ${c.style.methodFont.size}, weight: ${JSON.stringify(c.style.methodFont.weight)}, color: ${JSON.stringify(c.style.methodFont.color)} }
+    },
+    attributes: ${a},
+    methods: ${m}
+  }`;
+  }).join(",\n");
+
+  const rels = state.relationships.map(r =>
+    `  { from: ${JSON.stringify(r.from)}, to: ${JSON.stringify(r.to)}, type: ${JSON.stringify(r.type)}, label: ${JSON.stringify(r.label||'')}, color: ${JSON.stringify(r.color||'#374151')} }`
+  ).join(",\n");
+
+  return `// ===== 类图数据（由「类图编辑器」导出）=====
+// 此模板可直接交给「二维画布类图实现专家」skill 用于生成交互式类图。
+const CLASSES = [
+${cls}
+];
+
+const RELATIONSHIPS = [
+${rels}
+];
+`;
+}
+
+let codeTimer = null;
+function updateCode() {
+  clearTimeout(codeTimer);
+  codeTimer = setTimeout(() => { codeBox.value = genCode(); }, 60);
+}
+
+/* ======================= 复制 / 提示 ======================= */
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+document.getElementById("copy-code").addEventListener("click", async () => {
+  const text = codeBox.value;
+  try { await navigator.clipboard.writeText(text); toast("✅ 已复制模板代码"); }
+  catch { codeBox.select(); document.execCommand("copy"); toast("✅ 已复制模板代码"); }
+});
+
+/* ======================= 工具栏绑定 ======================= */
+document.getElementById("add-class").addEventListener("click", () => addClass("class"));
+document.getElementById("add-interface").addEventListener("click", () => addClass("interface"));
+document.getElementById("add-abstract").addEventListener("click", () => addClass("abstract"));
+document.getElementById("add-enum").addEventListener("click", () => addClass("enum"));
+document.getElementById("connect-btn").addEventListener("click", () => setConnectMode(!state.connectMode));
+document.getElementById("delete-btn").addEventListener("click", deleteSelected);
+
+/* ======================= 预置示例 ======================= */
+function seed() {
+  const u = {
+    id: uid("cls"), name: "User", cnName: "用户", type: "class",
+    x: 120, y: 120, width: 210, height: 130, isCore: true, style: DEFAULT_STYLE(),
+    attributes: [ {visibility:"+",text:"id : Long"}, {visibility:"-",text:"name : String"}, {visibility:"#",text:"age : Integer"} ],
+    methods: [ {visibility:"+",text:"getName() : String"}, {visibility:"+",text:"setName(n:String) : void"} ],
+  };
+  u.style.borderColor = "#f59e0b"; u.style.borderWidth = 3; u.style.nameFont.color = "#b45309"; u.style.bgColor = "#fffbeb";
+  const o = {
+    id: uid("cls"), name: "Order", cnName: "订单", type: "class",
+    x: 520, y: 120, width: 210, height: 130, isCore: false, style: DEFAULT_STYLE(),
+    attributes: [ {visibility:"+",text:"orderId : Long"}, {visibility:"-",text:"items : List<OrderItem>"}, {visibility:"#",text:"status : OrderStatus"} ],
+    methods: [ {visibility:"+",text:"addItem(i:OrderItem) : void"}, {visibility:"+",text:"getTotal() : BigDecimal"} ],
+  };
+  state.classes.push(u, o);
+  state.relationships.push({ from: u.id, to: o.id, type: "associate", label: "places", color: "#374151" });
+  renderAllNodes(); renderRelationships(); updateCode();
+}
+
+/* ======================= 启动 ======================= */
+seed();
+buildGlobalPanel();
+</script>
+</body>
+</html>

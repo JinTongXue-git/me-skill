@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小型电商系统 核心领域模型类图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; background: #f5f6f8; color: #1f2937; }
+  #app { position: relative; width: 100vw; height: 100vh; }
+
+  /* 画布 */
+  #canvas { position: absolute; inset: 0; background: #fafbfc; background-image:
+      linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+      background-size: 40px 40px; cursor: grab; }
+  #canvas.panning { cursor: grabbing; }
+  #canvas svg { display: block; width: 100%; height: 100%; user-select: none; }
+
+  /* 工具栏 */
+  #toolbar { position: absolute; top: 12px; left: 12px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: rgba(255,255,255,0.95); border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); backdrop-filter: blur(6px); max-width: 60vw; }
+  #toolbar button { min-width: 34px; height: 32px; padding: 0 10px; border: 1px solid #d1d5db; background: #fff;
+    border-radius: 6px; cursor: pointer; font-size: 13px; color: #374151; transition: all .15s; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  #toolbar button:hover { background: #eef2ff; border-color: #6366f1; color: #4338ca; }
+  #toolbar .sep { width: 1px; height: 22px; background: #e5e7eb; margin: 0 2px; }
+  #toolbar .zoom-info { min-width: 56px; font-size: 12px; color: #6b7280; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+  #toolbar .group-label { font-size: 11px; color: #9ca3af; padding-right: 2px; }
+
+  /* 分域折叠按钮条 */
+  #domain-bar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    background: rgba(255,255,255,0.95); border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); backdrop-filter: blur(6px); max-width: 70vw; }
+  #domain-bar button { height: 30px; padding: 0 12px; border: 1px solid #d1d5db; background: #fff;
+    border-radius: 6px; cursor: pointer; font-size: 12px; color: #374151; transition: all .15s; }
+  #domain-bar button:hover { background: #f1f5f9; border-color: #94a3b8; }
+  #domain-bar button.collapsed { background: #f1f5f9; color: #94a3b8; border-style: dashed; }
+
+  /* 搜索框 */
+  #search-box { position: absolute; top: 12px; right: 12px; z-index: 10; display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.95); border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  #search-box input { width: 200px; border: none; outline: none; font-size: 13px; background: transparent; color: #1f2937; }
+  #search-box input::placeholder { color: #9ca3af; }
+  #search-box .hint { font-size: 11px; color: #9ca3af; }
+
+  /* 图例 */
+  #legend { position: absolute; bottom: 12px; left: 12px; z-index: 10; background: rgba(255,255,255,0.97);
+    border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    font-size: 12px; max-width: 360px; max-height: 46vh; overflow-y: auto; }
+  #legend h4 { font-size: 12px; color: #4338ca; margin-bottom: 6px; font-weight: 600; }
+  #legend .lg-section { margin-bottom: 8px; }
+  #legend .lg-section:last-child { margin-bottom: 0; }
+  #legend .lg-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; color: #374151; }
+  #legend .lg-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #c4c8d0; flex-shrink: 0; }
+  #legend .lg-arrow { width: 46px; height: 18px; flex-shrink: 0; }
+  #legend .lg-text { line-height: 1.3; }
+  #legend .lg-text b { color: #1f2937; }
+  #legend .lg-text span { color: #6b7280; font-size: 11px; }
+
+  /* 悬浮提示 */
+  #tooltip { position: absolute; z-index: 20; background: rgba(17,24,39,0.95); color: #fff; padding: 6px 10px;
+    border-radius: 6px; font-size: 12px; pointer-events: none; opacity: 0; transition: opacity .12s;
+    max-width: 300px; line-height: 1.4; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  #tooltip.show { opacity: 1; }
+  #tooltip .tt-type { color: #a5b4fc; font-weight: 600; }
+  #tooltip .tt-label { color: #fde68a; }
+
+  /* 标题 */
+  #title { position: absolute; bottom: 12px; right: 12px; z-index: 10; background: rgba(255,255,255,0.9);
+    border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px 12px; font-size: 12px; color: #6b7280;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05); max-width: 320px; }
+  #title b { color: #4338ca; }
+
+  /* SVG 节点样式 */
+  .cls-rect { fill: #ffffff; stroke: #374151; stroke-width: 1.5; }
+  .cls-rect.interface { stroke: #2563eb; }
+  .cls-rect.enum { stroke: #0d9488; }
+  .cls-rect.annotation { stroke: #db2777; }
+  .cls-header { fill: #f3f4f6; }
+  .cls-header.interface { fill: #dbeafe; }
+  .cls-header.enum { fill: #ccfbf1; }
+  .cls-header.annotation { fill: #fce7f3; }
+  .cls-name { font-size: 13px; font-weight: 700; fill: #111827; text-anchor: middle; }
+  .cls-name.abstract { font-style: italic; }
+  .cls-name.interface { fill: #1e40af; }
+  .cls-name.enum { fill: #0f766e; }
+  .cls-name.annotation { fill: #9d174d; }
+  .cls-stereo { font-size: 10px; fill: #6b7280; text-anchor: middle; font-style: italic; }
+  .cls-cn { font-size: 10.5px; fill: #6b7280; text-anchor: middle; }
+  .cls-sep { stroke: #d1d5db; stroke-width: 1; }
+  .cls-attr { font-size: 10.5px; fill: #374151; }
+  .cls-method { font-size: 10.5px; fill: #374151; }
+  .cls-vis { font-weight: 700; }
+  .cls-desc { font-size: 9.5px; fill: #9ca3af; }
+  .cls-node { cursor: move; }
+  .cls-node.core { filter: drop-shadow(0 0 6px rgba(245,158,11,0.55)); }
+  .cls-node.core .cls-rect { stroke: #f59e0b; stroke-width: 3; }
+  .cls-node.core .cls-header { stroke: #f59e0b; }
+  .cls-node.core .cls-name { fill: #b45309; }
+  .cls-node.highlight .cls-rect { stroke: #ef4444; stroke-width: 2.5; fill: #fef3c7; }
+  .cls-node.dim { opacity: 0.32; }
+  .cls-node.hidden { display: none; }
+
+  .rel-line { fill: none; stroke: #6b7280; stroke-width: 1.4; }
+  .rel-line.strong { stroke: #4338ca; stroke-width: 2.2; }
+  .rel-line.rel-faded { opacity: 0.10; }
+  .rel-flow { fill: none; stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 8 16; stroke-linecap: round; opacity: 0.9; animation: flowDash 1.8s linear infinite; pointer-events: none; }
+  .rel-flow.strong { stroke: #6366f1; stroke-width: 2.6; opacity: 0.95; }
+  .rel-flow.rel-faded { opacity: 0; }
+  @keyframes flowDash { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+  .rel-label { font-size: 10px; fill: #6b7280; text-anchor: middle; }
+  .rel-label.strong { fill: #4338ca; font-weight: 600; }
+  .rel-label.rel-faded { opacity: 0.1; }
+  .rel-hit { stroke: transparent; stroke-width: 14; fill: none; cursor: help; }
+  .rel-hit.rel-faded { display: none; }
+  .layer-bg { stroke: none; }
+  .layer-label { font-size: 14px; font-weight: 700; fill: #4b5563; }
+  .layer-cn { font-size: 11px; fill: #6b7280; }
+  .domain-header { cursor: pointer; }
+  .layer-toggle { font-size: 14px; fill: #6b7280; font-weight: 700; cursor: pointer; text-anchor: middle; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="canvas">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <g id="viewport">
+        <g id="layers"></g>
+        <g id="relations"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+  </div>
+
+  <div id="toolbar">
+    <button id="btn-reset" title="重置视图">重置</button>
+    <button id="btn-fit" title="适应屏幕">适应</button>
+    <button id="btn-zoom-in" title="放大">＋</button>
+    <span class="zoom-info" id="zoom-info">100%</span>
+    <button id="btn-zoom-out" title="缩小">－</button>
+    <span class="sep"></span>
+    <button id="btn-collapse-all" title="全部折叠节点">全折</button>
+    <button id="btn-expand-all" title="全部展开节点">全展</button>
+    <span class="sep"></span>
+    <button id="btn-focus" title="聚焦核心类（淡出非核心与其无直接关联者）">聚焦核心</button>
+  </div>
+
+  <div id="domain-bar">
+    <span class="group-label">分域折叠:</span>
+  </div>
+
+  <div id="search-box">
+    <input id="search-input" type="text" placeholder="搜索类名（中/英）..." />
+    <span class="hint" id="search-hint"></span>
+  </div>
+
+  <div id="legend">
+    <div class="lg-section">
+      <h4>业务域（自左到右购物流程）</h4>
+      <div class="lg-row"><span class="lg-swatch" style="background:#fff1f2"></span><span class="lg-text"><b>用户域</b> User Domain</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#fff7ed"></span><span class="lg-text"><b>商品域</b> Product Domain</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#f0fdf4"></span><span class="lg-text"><b>购物车域</b> Cart Domain</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#eff6ff"></span><span class="lg-text"><b>订单域</b> Order Domain</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#fdf2f8"></span><span class="lg-text"><b>支付域</b> Payment Domain</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#f5f3ff"></span><span class="lg-text"><b>配送域</b> Delivery Domain</span></div>
+    </div>
+    <div class="lg-section">
+      <h4>关系 Relationships</h4>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><line x1="2" y1="9" x2="34" y2="9" stroke="#6b7280" stroke-width="1.4"/><polygon points="34,4 42,9 34,14" fill="#fff" stroke="#6b7280" stroke-width="1.4"/></svg><span class="lg-text"><b>继承</b> Generalization <span>子类→父类（本图预留）</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><line x1="2" y1="9" x2="34" y2="9" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="4,3"/><polygon points="34,4 42,9 34,14" fill="#fff" stroke="#6b7280" stroke-width="1.4"/></svg><span class="lg-text"><b>实现</b> Realization <span>类→接口（虚线）</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><line x1="8" y1="9" x2="38" y2="9" stroke="#6b7280" stroke-width="1.4"/><polygon points="38,5 44,9 38,13" fill="#6b7280"/></svg><span class="lg-text"><b>关联</b> Association <span>实线箭头+多重性</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><polygon points="2,4 10,9 2,14" fill="#fff" stroke="#6b7280" stroke-width="1.4"/><line x1="10" y1="9" x2="42" y2="9" stroke="#6b7280" stroke-width="1.4"/></svg><span class="lg-text"><b>聚合</b> Aggregation <span>整体◇部分（可独立）</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><polygon points="2,4 10,9 2,14" fill="#6b7280" stroke="#6b7280" stroke-width="1.4"/><line x1="10" y1="9" x2="42" y2="9" stroke="#6b7280" stroke-width="1.4"/></svg><span class="lg-text"><b>组合</b> Composition <span>整体◆部分（同生命周期）</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><line x1="2" y1="9" x2="38" y2="9" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="4,3"/><polygon points="38,5 44,9 38,13" fill="#6b7280"/></svg><span class="lg-text"><b>依赖</b> Dependency <span>虚线箭头</span></span></div>
+    </div>
+    <div class="lg-section">
+      <h4>节点类型 & 视觉</h4>
+      <div class="lg-row"><span class="lg-swatch" style="background:#dbeafe;border-color:#2563eb"></span><span class="lg-text"><b>接口</b> Interface <span>(«interface»，蓝边)</span></span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#ccfbf1;border-color:#0d9488"></span><span class="lg-text"><b>枚举</b> Enum <span>(«enum»，青边)</span></span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#fff;border-color:#374151"></span><span class="lg-text"><b>普通类</b> Class</span></div>
+      <div class="lg-row"><span class="lg-swatch" style="background:#fffbeb;border:2px solid #f59e0b"></span><span class="lg-text"><b>核心类</b> Core <span>(琥珀边框+发光，主干 5 个)</span></span></div>
+      <div class="lg-row"><svg class="lg-arrow" viewBox="0 0 46 18"><line x1="2" y1="9" x2="40" y2="9" stroke="#6366f1" stroke-width="2.4"/><polygon points="38,4 44,9 38,14" fill="#6366f1"/></svg><span class="lg-text"><b>流光</b> Flow <span>蓝色光带从尾→头，标识主流程</span></span></div>
+    </div>
+  </div>
+
+  <div id="tooltip"></div>
+  <div id="title"><b>小型电商系统</b> 核心领域模型类图 · 拖拽空白平移 · 滚轮缩放 · 拖动节点 · 双击折叠 · 点击域标题/按钮折叠整域</div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+ * 数据：6 业务域（自左到右购物流程）/ 类节点 / 关系
+ * 布局美学：聚类分区(swimlane色带) + 单一主方向(左→右) + 核心居中高亮
+ *         + 正交折线(交叉趋零) + 对齐留白 + 规模化解(聚焦/分域折叠)
+ * ========================================================================= */
+const DOMAINS = [
+  { id: 'D1', name: '用户域',   cn: 'User Domain',    color: '#fff1f2', x: 30 },
+  { id: 'D2', name: '商品域',   cn: 'Product Domain', color: '#fff7ed', x: 330 },
+  { id: 'D3', name: '购物车域', cn: 'Cart Domain',    color: '#f0fdf4', x: 630 },
+  { id: 'D4', name: '订单域',   cn: 'Order Domain',   color: '#eff6ff', x: 930 },
+  { id: 'D5', name: '支付域',   cn: 'Payment Domain', color: '#fdf2f8', x: 1230 },
+  { id: 'D6', name: '配送域',   cn: 'Delivery Domain', color: '#f5f3ff', x: 1530 }
+];
+const DOMAIN_IDX = {};
+DOMAINS.forEach((d, i) => DOMAIN_IDX[d.id] = i);
+
+/* 核心类（架构主干）：User / Product / ShoppingCart / Order / Payment */
+const CORE_IDS = new Set(['User', 'Product', 'ShoppingCart', 'Order', 'Payment']);
+
+/* 类节点：id / name / cn / type(class|interface|enum) / domain / attrs / methods / desc */
+const CLASSES = [
+  /* ===== D1 用户域（核心 User 居中） ===== */
+  { id: 'Address', name: 'Address', cn: '收货地址', type: 'class', domain: 'D1',
+    desc: { zh: '用户收货地址信息。', en: 'Shipping address of a user.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '地址ID' },
+      { v: '+', n: 'receiver', t: 'String', d: '收货人' },
+      { v: '+', n: 'detail', t: 'String', d: '详细地址' },
+      { v: '+', n: 'phone', t: 'String', d: '联系电话' }
+    ],
+    methods: [ { v: '+', n: 'validate', p: '', r: 'boolean', d: '校验地址' } ] },
+  { id: 'User', name: 'User', cn: '用户', type: 'class', domain: 'D1',
+    desc: { zh: '平台注册用户，购物流程起点。', en: 'Registered buyer, entry of shopping flow.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '用户ID' },
+      { v: '+', n: 'username', t: 'String', d: '用户名' },
+      { v: '+', n: 'email', t: 'String', d: '邮箱' },
+      { v: '-', n: 'passwordHash', t: 'String', d: '密码哈希' }
+    ],
+    methods: [
+      { v: '+', n: 'register', p: '', r: 'boolean', d: '注册' },
+      { v: '+', n: 'login', p: '', r: 'Token', d: '登录' },
+      { v: '+', n: 'getOrders', p: '', r: 'List<Order>', d: '查订单' }
+    ] },
+  { id: 'Account', name: 'Account', cn: '账户', type: 'class', domain: 'D1',
+    desc: { zh: '用户资金账户，可充值扣款。', en: 'User wallet for recharge & deduction.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '账户ID' },
+      { v: '+', n: 'balance', t: 'BigDecimal', d: '余额' },
+      { v: '-', n: 'userId', t: 'Long', d: '所属用户' }
+    ],
+    methods: [
+      { v: '+', n: 'recharge', p: 'amt:BigDecimal', r: 'void', d: '充值' },
+      { v: '+', n: 'deduct', p: 'amt:BigDecimal', r: 'boolean', d: '扣款' }
+    ] },
+
+  /* ===== D2 商品域（核心 Product 居中） ===== */
+  { id: 'Category', name: 'Category', cn: '商品分类', type: 'class', domain: 'D2',
+    desc: { zh: '商品类目，可形成树。', en: 'Product category tree.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '分类ID' },
+      { v: '+', n: 'name', t: 'String', d: '分类名' },
+      { v: '-', n: 'parentId', t: 'Long', d: '父分类' }
+    ],
+    methods: [ { v: '+', n: 'getChildren', p: '', r: 'List<Category>', d: '子分类' } ] },
+  { id: 'Brand', name: 'Brand', cn: '品牌', type: 'class', domain: 'D2',
+    desc: { zh: '商品品牌。', en: 'Product brand.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '品牌ID' },
+      { v: '+', n: 'name', t: 'String', d: '品牌名' },
+      { v: '+', n: 'logo', t: 'String', d: 'Logo地址' }
+    ],
+    methods: [ { v: '+', n: 'getProducts', p: '', r: 'List<Product>', d: '品牌商品' } ] },
+  { id: 'Product', name: 'Product', cn: '商品', type: 'class', domain: 'D2',
+    desc: { zh: '核心商品实体，聚合同类 SKU 与评价。', en: 'Core product, aggregates SKUs & reviews.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '商品ID' },
+      { v: '+', n: 'name', t: 'String', d: '商品名' },
+      { v: '+', n: 'price', t: 'BigDecimal', d: '单价' },
+      { v: '-', n: 'status', t: 'int', d: '上架状态' }
+    ],
+    methods: [
+      { v: '+', n: 'isOnSale', p: '', r: 'boolean', d: '是否在售' },
+      { v: '+', n: 'getSKUs', p: '', r: 'List<SKU>', d: '获取规格' },
+      { v: '+', n: 'addReview', p: 'r:Review', r: 'void', d: '添加评价' }
+    ] },
+  { id: 'SKU', name: 'SKU', cn: '商品规格', type: 'class', domain: 'D2',
+    desc: { zh: '商品具体规格库存单元。', en: 'Stock-keeping unit of a product.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: 'SKU ID' },
+      { v: '+', n: 'spec', t: 'String', d: '规格描述' },
+      { v: '+', n: 'stock', t: 'int', d: '库存' },
+      { v: '+', n: 'price', t: 'BigDecimal', d: '售价' }
+    ],
+    methods: [ { v: '+', n: 'decreaseStock', p: 'n:int', r: 'boolean', d: '减库存' } ] },
+  { id: 'Inventory', name: 'Inventory', cn: '库存', type: 'class', domain: 'D2',
+    desc: { zh: 'SKU 在某仓库的库存记录。', en: 'Warehouse inventory of a SKU.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '库存ID' },
+      { v: '+', n: 'warehouse', t: 'String', d: '仓库' },
+      { v: '+', n: 'quantity', t: 'int', d: '数量' }
+    ],
+    methods: [
+      { v: '+', n: 'inbound', p: 'n:int', r: 'void', d: '入库' },
+      { v: '+', n: 'outbound', p: 'n:int', r: 'boolean', d: '出库' }
+    ] },
+  { id: 'Review', name: 'Review', cn: '商品评价', type: 'class', domain: 'D2',
+    desc: { zh: '用户对商品的评价。', en: 'User review of a product.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '评价ID' },
+      { v: '+', n: 'rating', t: 'int', d: '评分' },
+      { v: '+', n: 'content', t: 'String', d: '评价内容' }
+    ],
+    methods: [ { v: '+', n: 'isVisible', p: '', r: 'boolean', d: '是否展示' } ] },
+
+  /* ===== D3 购物车域（核心 ShoppingCart 居首） ===== */
+  { id: 'ShoppingCart', name: 'ShoppingCart', cn: '购物车', type: 'class', domain: 'D3',
+    desc: { zh: '用户购物车，组合多个条目。', en: 'User cart composing cart items.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '购物车ID' },
+      { v: '+', n: 'userId', t: 'Long', d: '用户ID' },
+      { v: '-', n: 'items', t: 'List<CartItem>', d: '条目' }
+    ],
+    methods: [
+      { v: '+', n: 'addItem', p: 'p:Product, qty:int', r: 'void', d: '加商品' },
+      { v: '+', n: 'clear', p: '', r: 'void', d: '清空' },
+      { v: '+', n: 'totalPrice', p: '', r: 'BigDecimal', d: '合计' }
+    ] },
+  { id: 'CartItem', name: 'CartItem', cn: '购物车项', type: 'class', domain: 'D3',
+    desc: { zh: '购物车中单个商品条目。', en: 'Single line item in a cart.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '条目ID' },
+      { v: '+', n: 'productId', t: 'Long', d: '商品' },
+      { v: '+', n: 'quantity', t: 'int', d: '数量' },
+      { v: '+', n: 'price', t: 'BigDecimal', d: '单价' }
+    ],
+    methods: [ { v: '+', n: 'subtotal', p: '', r: 'BigDecimal', d: '小计' } ] },
+
+  /* ===== D4 订单域（核心 Order 居首） ===== */
+  { id: 'Order', name: 'Order', cn: '订单', type: 'class', domain: 'D4',
+    desc: { zh: '核心订单聚合根，组合订单项。', en: 'Core order aggregate root.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '订单ID' },
+      { v: '+', n: 'orderNo', t: 'String', d: '订单号' },
+      { v: '+', n: 'totalAmount', t: 'BigDecimal', d: '总额' },
+      { v: '-', n: 'status', t: 'OrderStatus', d: '状态' }
+    ],
+    methods: [
+      { v: '+', n: 'pay', p: '', r: 'Payment', d: '支付' },
+      { v: '+', n: 'cancel', p: '', r: 'void', d: '取消' },
+      { v: '+', n: 'addItem', p: 'p:Product, qty:int', r: 'void', d: '加项' }
+    ] },
+  { id: 'OrderItem', name: 'OrderItem', cn: '订单项', type: 'class', domain: 'D4',
+    desc: { zh: '订单中的商品明细。', en: 'Order line item.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '项ID' },
+      { v: '+', n: 'productId', t: 'Long', d: '商品' },
+      { v: '+', n: 'quantity', t: 'int', d: '数量' },
+      { v: '+', n: 'price', t: 'BigDecimal', d: '单价' }
+    ],
+    methods: [ { v: '+', n: 'subtotal', p: '', r: 'BigDecimal', d: '小计' } ] },
+  { id: 'OrderStatus', name: 'OrderStatus', cn: '订单状态', type: 'enum', domain: 'D4',
+    desc: { zh: '订单状态枚举。', en: 'Order status enumeration.' },
+    attrs: [
+      { v: '+', n: 'CREATED', t: '', d: '已创建' },
+      { v: '+', n: 'PAID', t: '', d: '已支付' },
+      { v: '+', n: 'SHIPPED', t: '', d: '已发货' },
+      { v: '+', n: 'COMPLETED', t: '', d: '已完成' },
+      { v: '+', n: 'CANCELLED', t: '', d: '已取消' }
+    ],
+    methods: [ { v: '+', n: 'next', p: '', r: 'OrderStatus', d: '下一状态' } ] },
+  { id: 'Coupon', name: 'Coupon', cn: '优惠券', type: 'class', domain: 'D4',
+    desc: { zh: '优惠券，实现折扣策略。', en: 'Coupon implementing discount policy.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '券ID' },
+      { v: '+', n: 'code', t: 'String', d: '券码' },
+      { v: '+', n: 'discount', t: 'BigDecimal', d: '折扣额' }
+    ],
+    methods: [
+      { v: '+', n: 'applicable', p: 'o:Order', r: 'boolean', d: '是否可用' },
+      { v: '+', n: 'applyTo', p: 'o:Order', r: 'void', d: '应用' }
+    ] },
+  { id: 'Promotion', name: 'Promotion', cn: '促销活动', type: 'class', domain: 'D4',
+    desc: { zh: '促销活动，实现折扣策略。', en: 'Promotion implementing discount policy.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '活动ID' },
+      { v: '+', n: 'name', t: 'String', d: '活动名' },
+      { v: '+', n: 'type', t: 'String', d: '类型' }
+    ],
+    methods: [ { v: '+', n: 'calcDiscount', p: 'o:Order', r: 'BigDecimal', d: '计算优惠' } ] },
+  { id: 'DiscountPolicy', name: 'DiscountPolicy', cn: '折扣策略', type: 'interface', domain: 'D4',
+    desc: { zh: '折扣策略接口，被优惠券与促销实现。', en: 'Discount policy interface.' },
+    attrs: [],
+    methods: [
+      { v: '+', n: 'calc', p: 'o:Order', r: 'BigDecimal', d: '计算折扣' },
+      { v: '+', n: 'supports', p: 'o:Order', r: 'boolean', d: '是否支持' }
+    ] },
+
+  /* ===== D5 支付域（核心 Payment 居首） ===== */
+  { id: 'Payment', name: 'Payment', cn: '支付', type: 'class', domain: 'D5',
+    desc: { zh: '核心支付记录，可被退款依赖。', en: 'Core payment record.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '支付ID' },
+      { v: '+', n: 'orderId', t: 'Long', d: '订单' },
+      { v: '+', n: 'amount', t: 'BigDecimal', d: '金额' },
+      { v: '-', n: 'method', t: 'String', d: '支付方式' }
+    ],
+    methods: [
+      { v: '+', n: 'process', p: '', r: 'boolean', d: '处理支付' },
+      { v: '+', n: 'getRefund', p: '', r: 'Refund', d: '退款' },
+      { v: '+', n: 'isSuccess', p: '', r: 'boolean', d: '是否成功' }
+    ] },
+  { id: 'PaymentMethod', name: 'PaymentMethod', cn: '支付方式', type: 'interface', domain: 'D5',
+    desc: { zh: '支付方式接口。', en: 'Payment method interface.' },
+    attrs: [],
+    methods: [
+      { v: '+', n: 'pay', p: 'o:Order, amt:BigDecimal', r: 'boolean', d: '支付' },
+      { v: '+', n: 'refund', p: 'amt:BigDecimal', r: 'boolean', d: '退款' }
+    ] },
+  { id: 'PaymentGateway', name: 'PaymentGateway', cn: '支付网关', type: 'class', domain: 'D5',
+    desc: { zh: '第三方支付网关，实现支付方式。', en: '3rd-party gateway implementing PaymentMethod.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '网关ID' },
+      { v: '+', n: 'channel', t: 'String', d: '渠道' },
+      { v: '+', n: 'url', t: 'String', d: '网关地址' }
+    ],
+    methods: [
+      { v: '+', n: 'requestPayment', p: 'p:Payment', r: 'String', d: '发起支付' },
+      { v: '+', n: 'callback', p: 'data:String', r: 'boolean', d: '回调' }
+    ] },
+  { id: 'Refund', name: 'Refund', cn: '退款', type: 'class', domain: 'D5',
+    desc: { zh: '退款单，依赖支付。', en: 'Refund, depends on Payment.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '退款ID' },
+      { v: '+', n: 'paymentId', t: 'Long', d: '支付' },
+      { v: '+', n: 'amount', t: 'BigDecimal', d: '退款额' }
+    ],
+    methods: [ { v: '+', n: 'execute', p: '', r: 'boolean', d: '执行退款' } ] },
+
+  /* ===== D6 配送域 ===== */
+  { id: 'Shipment', name: 'Shipment', cn: '物流单', type: 'class', domain: 'D6',
+    desc: { zh: '订单的物流配送单。', en: 'Shipping of an order.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '物流ID' },
+      { v: '+', n: 'orderId', t: 'Long', d: '订单' },
+      { v: '+', n: 'trackingNo', t: 'String', d: '运单号' },
+      { v: '-', n: 'status', t: 'String', d: '状态' }
+    ],
+    methods: [
+      { v: '+', n: 'ship', p: '', r: 'void', d: '发货' },
+      { v: '+', n: 'track', p: '', r: 'String', d: '轨迹' }
+    ] },
+  { id: 'DeliveryMethod', name: 'DeliveryMethod', cn: '配送方式', type: 'class', domain: 'D6',
+    desc: { zh: '配送方式（快递/自提等）。', en: 'Delivery method.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '方式ID' },
+      { v: '+', n: 'name', t: 'String', d: '方式名' },
+      { v: '+', n: 'fee', t: 'BigDecimal', d: '运费' }
+    ],
+    methods: [ { v: '+', n: 'estimateDays', p: '', r: 'int', d: '预计天数' } ] },
+  { id: 'Notification', name: 'Notification', cn: '通知', type: 'class', domain: 'D6',
+    desc: { zh: '消息通知，依赖订单。', en: 'Notification, depends on Order.' },
+    attrs: [
+      { v: '-', n: 'id', t: 'Long', d: '通知ID' },
+      { v: '+', n: 'type', t: 'String', d: '类型' },
+      { v: '+', n: 'content', t: 'String', d: '内容' }
+    ],
+    methods: [
+      { v: '+', n: 'send', p: '', r: 'void', d: '发送' },
+      { v: '+', n: 'sendTo', p: 'userId:Long', r: 'void', d: '推送' }
+    ] }
+];
+
+/* 关系：from / to / type(compose|associate|implement|aggregate|depend|inherit) / mult / strong / label */
+const RELATIONS = [
+  /* —— 组合 composition（实心菱形◆，整体→部分） —— */
+  { from: 'ShoppingCart', to: 'CartItem', type: 'compose', strong: true, label: '组合' },
+  { from: 'Order', to: 'OrderItem', type: 'compose', strong: true, label: '组合' },
+  { from: 'Product', to: 'SKU', type: 'compose', strong: true, label: '组合' },
+  { from: 'Product', to: 'Review', type: 'compose', strong: true, label: '组合' },
+  { from: 'User', to: 'Address', type: 'compose', strong: true, label: '组合' },
+
+  /* —— 关联 association（实线箭头+多重性）；主流程链加粗 —— */
+  { from: 'User', to: 'Order', type: 'associate', mult: { a: '1', b: '*' }, strong: true, label: '下单' },
+  { from: 'CartItem', to: 'Product', type: 'associate', mult: { a: '*', b: '1' }, label: '指向' },
+  { from: 'OrderItem', to: 'Product', type: 'associate', mult: { a: '*', b: '1' }, label: '指向' },
+  { from: 'Product', to: 'Category', type: 'associate', mult: { a: '*', b: '1' }, label: '归类' },
+  { from: 'Product', to: 'Brand', type: 'associate', mult: { a: '*', b: '1' }, label: '隶属' },
+  { from: 'SKU', to: 'Inventory', type: 'associate', mult: { a: '1', b: '1' }, label: '库存' },
+  { from: 'Order', to: 'Coupon', type: 'associate', mult: { a: '*', b: '1' }, label: '用券' },
+  { from: 'Order', to: 'Promotion', type: 'associate', mult: { a: '*', b: '1' }, label: '参与' },
+  { from: 'Order', to: 'Shipment', type: 'associate', mult: { a: '1', b: '1' }, strong: true, label: '生成' },
+  { from: 'Shipment', to: 'DeliveryMethod', type: 'associate', mult: { a: '*', b: '1' }, label: '采用' },
+
+  /* —— 实现 realization（虚线空心三角，类→接口） —— */
+  { from: 'PaymentGateway', to: 'PaymentMethod', type: 'implement', label: '实现' },
+  { from: 'Coupon', to: 'DiscountPolicy', type: 'implement', label: '实现' },
+  { from: 'Promotion', to: 'DiscountPolicy', type: 'implement', label: '实现' },
+
+  /* —— 依赖 dependency（虚线箭头） —— */
+  { from: 'Refund', to: 'Payment', type: 'depend', strong: true, label: '依赖' },
+  { from: 'Notification', to: 'Order', type: 'depend', label: '依赖' },
+
+  /* —— 聚合 aggregation（空心菱形◇，整体→部分，可独立）—— */
+  { from: 'User', to: 'Account', type: 'aggregate', label: '聚合' }
+];
+/* 继承 inherit 本模型无，marker 已预留，故不列出实例 */
+
+/* 预计算：关系是否触及核心类（聚焦模式用）；同域同源兄弟偏移 */
+RELATIONS.forEach(r => { r._core = CORE_IDS.has(r.from) || CORE_IDS.has(r.to); });
+(function computeSibOffset() {
+  const groups = {};
+  RELATIONS.forEach((r, i) => {
+    const fn = CLASSES.find(c => c.id === r.from);
+    if (fn && fn.domain === CLASSES.find(c => c.id === r.to).domain) {
+      const key = r.from;
+      groups[key] = groups[key] || [];
+      groups[key].push(r);
+    }
+  });
+  Object.values(groups).forEach(arr => {
+    arr.forEach((r, k) => { r._sibOffset = (k - (arr.length - 1) / 2) * 16; });
+  });
+})();
+
+/* =========================================================================
+ * 渲染：布局 / 节点 / 关系（正交折线 + 流光）
+ * ========================================================================= */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const NODE_W = 210;
+const HEADER_H = 44;
+const ROW_H = 15;
+const PAD = 6;
+const TOP = 96;
+const VGAP = 26;
+
+const state = {
+  scale: 1, tx: 0, ty: 0,
+  nodes: new Map(),
+  layerCollapsed: {},
+  focusMode: false,
+  panning: false, panStart: null,
+  draggingNode: null, dragStart: null
+};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(SVG_NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function nodeHeight(c) {
+  const attrCount = (c.attrs || []).length;
+  const methodCount = (c.methods || []).length;
+  const attrH = attrCount > 0 ? attrCount * ROW_H + PAD * 2 : 0;
+  const methodH = methodCount > 0 ? methodCount * ROW_H + PAD * 2 : 0;
+  return HEADER_H + attrH + methodH + 22;
+}
+function effH(n) { return n.collapsed ? HEADER_H : n.h; }
+
+function layoutNodes() {
+  DOMAINS.forEach(d => {
+    const list = CLASSES.filter(c => c.domain === d.id);
+    let y = TOP;
+    list.forEach(c => {
+      const h = nodeHeight(c);
+      state.nodes.set(c.id, { x: d.x, y, w: NODE_W, h, domain: d.id, collapsed: false, cls: c });
+      y += h + VGAP;
+    });
+  });
+}
+
+/* 渲染业务域色带 + 可点击标题（分域折叠） */
+function renderLayers() {
+  const g = document.getElementById('layers');
+  g.innerHTML = '';
+  const bandTop = TOP - 46;
+  DOMAINS.forEach(d => {
+    let bottom = TOP;
+    CLASSES.filter(c => c.domain === d.id).forEach(c => {
+      const n = state.nodes.get(c.id);
+      bottom = Math.max(bottom, n.y + (n.collapsed ? HEADER_H : n.h));
+    });
+    const collapsed = state.layerCollapsed[d.id];
+    const bandH = collapsed ? 34 : (bottom - bandTop + 24);
+    el('rect', { x: d.x - 20, y: bandTop, width: NODE_W + 40, height: bandH, rx: 8, class: 'layer-bg', fill: d.color, stroke: '#e5e7eb', 'stroke-width': 1 }, g);
+    el('rect', { x: d.x - 20, y: bandTop, width: NODE_W + 40, height: 34, rx: 8, class: 'domain-header', fill: d.color, stroke: '#d1d5db', 'stroke-width': 1, 'data-domain': d.id }, g);
+    el('rect', { x: d.x - 20, y: bandTop + 24, width: NODE_W + 40, height: 10, fill: d.color }, g);
+    const t1 = el('text', { x: d.x - 8, y: bandTop + 15, class: 'layer-label' }, g); t1.textContent = d.name;
+    const t2 = el('text', { x: d.x - 8, y: bandTop + 28, class: 'layer-cn' }, g); t2.textContent = d.cn;
+    const tg = el('text', { x: d.x + NODE_W + 12, y: bandTop + 16, class: 'layer-toggle', 'data-domain': d.id }, g);
+    tg.textContent = collapsed ? '[+]' : '[−]';
+  });
+}
+
+/* 渲染单个类节点 */
+function renderNode(c) {
+  const n = state.nodes.get(c.id);
+  const container = document.getElementById('nodes');
+  if (n.el && n.el.parentNode) n.el.parentNode.removeChild(n.el);
+  const g = el('g', { class: `cls-node${CORE_IDS.has(c.id) ? ' core' : ''}`, transform: `translate(${n.x},${n.y})`, 'data-id': c.id }, container);
+  if (state.layerCollapsed[n.domain]) g.classList.add('hidden');
+  n.el = g;
+
+  const typeClass = c.type;
+  const drawH = n.collapsed ? HEADER_H : n.h;
+  el('rect', { x: 0, y: 0, width: n.w, height: drawH, rx: 4, class: `cls-rect ${typeClass}` }, g);
+  el('rect', { x: 0, y: 0, width: n.w, height: HEADER_H, rx: 4, class: `cls-header ${typeClass}` }, g);
+  el('rect', { x: 0, y: HEADER_H - 6, width: n.w, height: 6, class: `cls-header ${typeClass}` }, g);
+
+  if (typeClass === 'interface') el('text', { x: n.w / 2, y: 14, class: 'cls-stereo' }, g).textContent = '«interface»';
+  else if (typeClass === 'enum') el('text', { x: n.w / 2, y: 14, class: 'cls-stereo' }, g).textContent = '«enum»';
+
+  const nameY = (typeClass === 'class') ? 22 : 32;
+  const nameText = el('text', { x: n.w / 2, y: nameY, class: `cls-name ${typeClass}` }, g);
+  nameText.textContent = c.name;
+  el('text', { x: n.w / 2, y: nameY + 13, class: 'cls-cn' }, g).textContent = c.cn;
+
+  if (n.collapsed) {
+    el('text', { x: n.w - 14, y: 16, class: 'cls-stereo' }, g).textContent = '⋯';
+    return;
+  }
+
+  let ay = HEADER_H;
+  if (n.attrH === undefined) {
+    const attrCount = (c.attrs || []).length;
+    n.attrH = attrCount > 0 ? attrCount * ROW_H + PAD * 2 : 0;
+    const methodCount = (c.methods || []).length;
+    n.methodH = methodCount > 0 ? methodCount * ROW_H + PAD * 2 : 0;
+  }
+  if (n.attrH > 0) {
+    (c.attrs || []).forEach((a, i) => {
+      const y = ay + PAD + 4 + i * ROW_H;
+      const t = el('text', { x: 8, y, class: 'cls-attr' }, g);
+      const note = a.d ? `  ${a.d}` : '';
+      t.textContent = `${a.v} ${a.n}: ${a.t}${note}`;
+    });
+    ay += n.attrH;
+  }
+  if (n.attrH > 0 || n.methodH > 0) el('line', { x1: 0, y1: ay, x2: n.w, y2: ay, class: 'cls-sep' }, g);
+  let my = ay;
+  if (n.methodH > 0) {
+    (c.methods || []).forEach((m, i) => {
+      const y = my + PAD + 4 + i * ROW_H;
+      const t = el('text', { x: 8, y, class: 'cls-method' }, g);
+      const params = m.p || '';
+      const note = m.d ? `  ${m.d}` : '';
+      t.textContent = `${m.v} ${m.n}(${params})${m.r ? ': ' + m.r : ''}${note}`;
+    });
+    my += n.methodH;
+  }
+  el('line', { x1: 0, y1: my, x2: n.w, y2: my, class: 'cls-sep' }, g);
+  const descText = el('text', { x: 8, y: my + 13, class: 'cls-desc' }, g);
+  const descLine = c.desc.zh.length > 30 ? c.desc.zh.slice(0, 28) + '…' : c.desc.zh;
+  descText.textContent = descLine;
+}
+
+function renderAllNodes() {
+  const g = document.getElementById('nodes');
+  g.innerHTML = '';
+  CLASSES.forEach(renderNode);
+}
+
+/* 6 种箭头 marker */
+function arrowDef() {
+  const defs = el('defs', {}, document.getElementById('svg'));
+  const tri = (id, fill) => {
+    const m = el('marker', { id, viewBox: '0 0 12 12', refX: 11, refY: 6, markerWidth: 12, markerHeight: 12, orient: 'auto' }, defs);
+    el('polygon', { points: '0,0 12,6 0,12', fill, stroke: '#6b7280', 'stroke-width': 1.2 }, m);
+  };
+  tri('arrow-inherit', '#ffffff');
+  tri('arrow-implement', '#ffffff');
+  const arr = (id, fill) => {
+    const m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 10, markerHeight: 10, orient: 'auto' }, defs);
+    el('polygon', { points: '0,0 10,5 0,10', fill }, m);
+  };
+  arr('arrow-assoc', '#6b7280');
+  arr('arrow-depend', '#6b7280');
+  const diaOpen = el('marker', { id: 'diamond-aggregate', viewBox: '0 0 16 10', refX: 1, refY: 5, markerWidth: 16, markerHeight: 10, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
+  el('polygon', { points: '1,5 8,1 15,5 8,9', fill: '#ffffff', stroke: '#6b7280', 'stroke-width': 1.2 }, diaOpen);
+  const diaFill = el('marker', { id: 'diamond-compose', viewBox: '0 0 16 10', refX: 1, refY: 5, markerWidth: 16, markerHeight: 10, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
+  el('polygon', { points: '1,5 8,1 15,5 8,9', fill: '#6b7280', stroke: '#6b7280', 'stroke-width': 1.2 }, diaFill);
+}
+
+/* 正交折线路由：同域垂直、跨域左→右或右→左 */
+function edgeGeom(fn, tn, fi, ti, r) {
+  const sx0 = fn.x, sy0 = fn.y, sw = fn.w, sh = effH(fn);
+  const tx0 = tn.x, ty0 = tn.y, tw = tn.w, th = effH(tn);
+  const fcx = sx0 + sw / 2, fcy = sy0 + sh / 2;
+  const tcx = tx0 + tw / 2, tcy = ty0 + th / 2;
+  let path, sx, sy, ex, ey, lx, ly;
+  if (fi === ti) {
+    const off = (r && r._sibOffset) || 0;
+    sx = fcx + off; sy = sy0 + sh;
+    ex = tcx; ey = ty0;
+    const my = (sy + ey) / 2;
+    path = `M ${sx} ${sy} L ${sx} ${my} L ${ex} ${my} L ${ex} ${ey}`;
+    lx = (sx + ex) / 2; ly = my - 4;
+  } else if (ti > fi) {
+    sx = sx0 + sw; sy = fcy; ex = tx0; ey = tcy;
+    const mx = (sx + ex) / 2;
+    path = `M ${sx} ${sy} L ${mx} ${sy} L ${mx} ${ey} L ${ex} ${ey}`;
+    lx = mx; ly = (sy + ey) / 2 - 4;
+  } else {
+    sx = sx0; sy = fcy; ex = tx0 + tw; ey = tcy;
+    const mx = (sx + ex) / 2;
+    path = `M ${sx} ${sy} L ${mx} ${sy} L ${mx} ${ey} L ${ex} ${ey}`;
+    lx = mx; ly = (sy + ey) / 2 - 4;
+  }
+  return { sx, sy, ex, ey, path, lx, ly };
+}
+
+function renderRelations() {
+  const g = document.getElementById('relations');
+  g.innerHTML = '';
+  RELATIONS.forEach((r, idx) => {
+    const fromN = state.nodes.get(r.from);
+    const toN = state.nodes.get(r.to);
+    if (!fromN || !toN) return;
+    if (state.layerCollapsed[fromN.domain] || state.layerCollapsed[toN.domain]) return;
+
+    const fi = DOMAIN_IDX[fromN.domain], ti = DOMAIN_IDX[toN.domain];
+    const geo = edgeGeom(fromN, toN, fi, ti, r);
+    const strong = r.strong ? ' strong' : '';
+    const faded = (state.focusMode && !r._core) ? ' rel-faded' : '';
+    const dash = (r.type === 'implement' || r.type === 'depend') ? '5,4' : '';
+    let markerEnd = '', markerStart = '';
+    if (r.type === 'inherit') { markerEnd = 'url(#arrow-inherit)'; }
+    else if (r.type === 'implement') { markerEnd = 'url(#arrow-implement)'; }
+    else if (r.type === 'associate') { markerEnd = 'url(#arrow-assoc)'; }
+    else if (r.type === 'depend') { markerEnd = 'url(#arrow-depend)'; }
+    else if (r.type === 'aggregate') { markerStart = 'url(#diamond-aggregate)'; markerEnd = 'url(#arrow-assoc)'; }
+    else if (r.type === 'compose') { markerStart = 'url(#diamond-compose)'; markerEnd = 'url(#arrow-assoc)'; }
+
+    // 主线
+    el('path', {
+      d: geo.path, class: `rel-line${strong}${faded}`,
+      'stroke-dasharray': dash, 'marker-end': markerEnd, 'marker-start': markerStart, 'data-rel': idx
+    }, g);
+    // 流光（仅主流程/强关系）
+    if (r.strong) {
+      el('path', { d: geo.path, class: `rel-flow${strong}${faded}` }, g);
+    }
+    // 多重性 / 标签
+    if (r.mult) {
+      const lbl = el('text', { x: geo.lx, y: geo.ly, class: `rel-label${strong}${faded}` }, g);
+      lbl.textContent = `${r.mult.a}..${r.mult.b}`;
+      const bg = el('rect', {}, g);
+      const bb = lbl.getBBox();
+      bg.setAttribute('x', bb.x - 3); bg.setAttribute('y', bb.y - 1);
+      bg.setAttribute('width', bb.width + 6); bg.setAttribute('height', bb.height + 2);
+      bg.setAttribute('fill', '#fafbfc'); bg.setAttribute('rx', 2);
+      bg.setAttribute('class', faded ? 'rel-faded' : '');
+      g.insertBefore(bg, lbl);
+    }
+    // 透明命中区（悬浮提示）
+    el('path', { d: geo.path, class: `rel-hit${faded}`, 'data-rel': idx }, g);
+  });
+}
+
+/* =========================================================================
+ * 交互：平移 / 缩放 / 拖拽 / 折叠 / 分域折叠 / 聚焦 / 搜索 / 悬浮
+ * ========================================================================= */
+const viewport = document.getElementById('viewport');
+const canvas = document.getElementById('canvas');
+const svg = document.getElementById('svg');
+
+function applyTransform() {
+  viewport.setAttribute('transform', `translate(${state.tx},${state.ty}) scale(${state.scale})`);
+  document.getElementById('zoom-info').textContent = Math.round(state.scale * 100) + '%';
+}
+function zoomAt(cx, cy, factor) {
+  const newScale = Math.max(0.2, Math.min(3, state.scale * factor));
+  const k = newScale / state.scale;
+  state.tx = cx - (cx - state.tx) * k;
+  state.ty = cy - (cy - state.ty) * k;
+  state.scale = newScale;
+  applyTransform();
+}
+function getSvgPoint(clientX, clientY) {
+  const rect = svg.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const p = getSvgPoint(e.clientX, e.clientY);
+  const factor = e.deltaY > 0 ? 0.88 : 1.12;
+  zoomAt(p.x, p.y, factor);
+}, { passive: false });
+
+svg.addEventListener('mousedown', e => {
+  const target = e.target;
+  const nodeG = target.closest('.cls-node');
+  if (nodeG && !nodeG.classList.contains('hidden')) {
+    const id = nodeG.getAttribute('data-id');
+    const n = state.nodes.get(id);
+    const p = getSvgPoint(e.clientX, e.clientY);
+    const wx = (p.x - state.tx) / state.scale;
+    const wy = (p.y - state.ty) / state.scale;
+    state.draggingNode = id;
+    state.dragStart = { wx: wx - n.x, wy: wy - n.y };
+    nodeG.parentNode.appendChild(nodeG);
+  } else if (target.closest('.rel-hit')) {
+    return;
+  } else {
+    state.panning = true;
+    state.panStart = { x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty };
+    canvas.classList.add('panning');
+  }
+});
+svg.addEventListener('mousemove', e => {
+  if (state.draggingNode) {
+    const n = state.nodes.get(state.draggingNode);
+    const p = getSvgPoint(e.clientX, e.clientY);
+    const wx = (p.x - state.tx) / state.scale;
+    const wy = (p.y - state.ty) / state.scale;
+    n.x = wx - state.dragStart.wx;
+    n.y = wy - state.dragStart.wy;
+    n.el.setAttribute('transform', `translate(${n.x},${n.y})`);
+    renderRelations();
+  } else if (state.panning) {
+    state.tx = state.panStart.tx + (e.clientX - state.panStart.x);
+    state.ty = state.panStart.ty + (e.clientY - state.panStart.y);
+    applyTransform();
+  }
+});
+window.addEventListener('mouseup', () => {
+  state.panning = false; state.draggingNode = null; state.dragStart = null;
+  canvas.classList.remove('panning');
+});
+
+svg.addEventListener('dblclick', e => {
+  const nodeG = e.target.closest('.cls-node');
+  if (nodeG && !nodeG.classList.contains('hidden')) {
+    const id = nodeG.getAttribute('data-id');
+    const n = state.nodes.get(id);
+    n.collapsed = !n.collapsed;
+    renderNode(n.cls);
+    n.el = document.querySelector(`[data-id="${id}"]`);
+    renderRelations();
+    e.preventDefault();
+  }
+});
+
+/* 分域折叠：点击色带标题 / 域按钮 */
+function toggleDomain(id) {
+  state.layerCollapsed[id] = !state.layerCollapsed[id];
+  state.nodes.forEach(n => {
+    if (n.domain === id && n.el) n.el.classList.toggle('hidden', state.layerCollapsed[id]);
+  });
+  renderLayers();
+  renderRelations();
+  // 更新域按钮样式
+  const btn = document.querySelector(`#domain-bar button[data-domain="${id}"]`);
+  if (btn) btn.classList.toggle('collapsed', state.layerCollapsed[id]);
+}
+document.getElementById('layers').addEventListener('click', e => {
+  const h = e.target.closest('[data-domain]');
+  if (h) toggleDomain(h.getAttribute('data-domain'));
+});
+
+/* 工具栏 */
+document.getElementById('btn-zoom-in').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.2); };
+document.getElementById('btn-zoom-out').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.83); };
+document.getElementById('btn-collapse-all').onclick = () => { state.nodes.forEach(n => { n.collapsed = true; }); renderAllNodes(); renderRelations(); };
+document.getElementById('btn-expand-all').onclick = () => { state.nodes.forEach(n => { n.collapsed = false; }); renderAllNodes(); renderRelations(); };
+document.getElementById('btn-reset').onclick = () => {
+  state.focusMode = false; document.getElementById('btn-focus').classList.remove('collapsed'); document.getElementById('btn-focus').textContent = '聚焦核心';
+  state.nodes.forEach(n => { n.collapsed = false; });
+  Object.keys(state.layerCollapsed).forEach(k => state.layerCollapsed[k] = false);
+  renderAllNodes(); renderLayers(); renderRelations(); applyFocus(); fitToScreen(0.9);
+};
+document.getElementById('btn-fit').onclick = () => fitToScreen(0.9);
+
+/* 聚焦核心开关 */
+document.getElementById('btn-focus').onclick = () => {
+  state.focusMode = !state.focusMode;
+  const btn = document.getElementById('btn-focus');
+  btn.textContent = state.focusMode ? '显示全部' : '聚焦核心';
+  btn.classList.toggle('collapsed', state.focusMode);
+  applyFocus();
+  renderRelations();
+};
+function applyFocus() {
+  const on = state.focusMode;
+  const rel = new Set();
+  if (on) {
+    CLASSES.forEach(c => {
+      if (CORE_IDS.has(c.id)) {
+        rel.add(c.id);
+        RELATIONS.forEach(r => { if (r.from === c.id) rel.add(r.to); if (r.to === c.id) rel.add(r.from); });
+      }
+    });
+  }
+  state.nodes.forEach((n, id) => {
+    if (!n.el) return;
+    if (on && !rel.has(id)) n.el.classList.add('dim'); else n.el.classList.remove('dim');
+  });
+}
+
+/* 搜索（中英文，命中高亮+居中） */
+const searchInput = document.getElementById('search-input');
+const searchHint = document.getElementById('search-hint');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) {
+    document.querySelectorAll('.cls-node').forEach(el => el.classList.remove('highlight', 'dim'));
+    searchHint.textContent = '';
+    return;
+  }
+  let matched = [];
+  CLASSES.forEach(c => {
+    const n = state.nodes.get(c.id);
+    const hit = c.name.toLowerCase().includes(q) || c.cn.includes(q) || (c.desc.zh || '').includes(q);
+    if (n.el) {
+      n.el.classList.toggle('highlight', hit);
+      n.el.classList.toggle('dim', !hit);
+    }
+    if (hit && !state.layerCollapsed[n.domain]) matched.push(c.id);
+  });
+  searchHint.textContent = matched.length ? `${matched.length} 个匹配` : '无匹配';
+  if (matched.length) {
+    const n = state.nodes.get(matched[0]);
+    const r = svg.getBoundingClientRect();
+    const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    state.scale = Math.max(state.scale, 1);
+    state.tx = r.width / 2 - cx * state.scale;
+    state.ty = r.height / 2 - cy * state.scale;
+    applyTransform();
+  }
+});
+
+/* 悬浮提示 */
+const tooltip = document.getElementById('tooltip');
+svg.addEventListener('mousemove', e => {
+  const hit = e.target.closest('.rel-hit');
+  if (hit) {
+    const idx = hit.getAttribute('data-rel');
+    const r = RELATIONS[idx];
+    const typeMap = {
+      inherit: { zh: '继承', en: 'Generalization' },
+      implement: { zh: '实现', en: 'Realization' },
+      associate: { zh: '关联', en: 'Association' },
+      aggregate: { zh: '聚合', en: 'Aggregation' },
+      compose: { zh: '组合', en: 'Composition' },
+      depend: { zh: '依赖', en: 'Dependency' }
+    };
+    const t = typeMap[r.type];
+    tooltip.innerHTML = `<span class="tt-type">${t.zh} ${t.en}</span><br>` +
+      `<b>${r.from}</b> → <b>${r.to}</b>` +
+      (r.mult ? `<br><span class="tt-label">多重性 ${r.mult.a}..${r.mult.b}</span>` : '') +
+      (r.label ? `<br><span class="tt-label">${r.label}</span>` : '');
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top = (e.clientY + 14) + 'px';
+    tooltip.classList.add('show');
+  } else {
+    tooltip.classList.remove('show');
+  }
+});
+
+/* 适应屏幕 */
+function fitToScreen(padding) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  state.nodes.forEach(n => {
+    if (state.layerCollapsed[n.domain]) return;
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x + n.w);
+    maxY = Math.max(maxY, n.y + (n.collapsed ? HEADER_H : n.h));
+  });
+  if (minX === Infinity) return;
+  const w = maxX - minX, h = maxY - minY;
+  const r = svg.getBoundingClientRect();
+  const sx = (r.width * padding) / w;
+  const sy = (r.height * padding) / h;
+  state.scale = Math.max(0.2, Math.min(sx, sy, 3));
+  state.tx = (r.width - w * state.scale) / 2 - minX * state.scale;
+  state.ty = (r.height - h * state.scale) / 2 - minY * state.scale;
+  applyTransform();
+}
+
+/* 初始化 */
+function init() {
+  layoutNodes();
+  arrowDef();
+  renderLayers();
+  renderAllNodes();
+  renderRelations();
+  // 注入分域折叠按钮
+  const bar = document.getElementById('domain-bar');
+  DOMAINS.forEach(d => {
+    const b = document.createElement('button');
+    b.textContent = d.name;
+    b.setAttribute('data-domain', d.id);
+    b.title = '折叠/展开 ' + d.name;
+    b.onclick = () => toggleDomain(d.id);
+    bar.appendChild(b);
+  });
+  fitToScreen(0.9);
+}
+init();
+window.addEventListener('resize', () => fitToScreen(0.9));
+</script>
+</body>
+</html>

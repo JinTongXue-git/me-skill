@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring AI 2.0 类图 · 交互式 UML 类图</title>
+<style>
+/* ════════════════════════════════════════════════
+   全局与排版（复刻自 UML类图组件效果卡.html）
+   ════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background:#eef1f5; color:#1f2937; line-height:1.6;
+  overflow:hidden;
+}
+
+/* ─── 类节点组件（核心，从效果卡复刻，不得自创） ─── */
+.uml-node {
+  display:inline-flex; flex-direction:column;
+  border-radius:5px; overflow:hidden;
+  background:#fff; min-width:170px;
+  width:226px;
+  transition:box-shadow .15s;
+  z-index:2;
+}
+.uml-node:hover { box-shadow:0 4px 16px rgba(0,0,0,.10); }
+
+.un-name {
+  padding:7px 10px 5px; text-align:center;
+  border-bottom:1.5px solid inherit;
+}
+.un-stereotype {
+  font-size:10px; color:#999999; letter-spacing:.5px;
+  line-height:1.3;
+}
+.un-classname {
+  font-size:15px; font-weight:700; color:#000000;
+  line-height:1.35; margin-top:1px;
+}
+.un-desc {
+  font-size:15px; color:#374151; font-weight:400;
+  line-height:1.35; margin-top:1px;
+}
+
+.un-section { padding:0; position:relative; }
+.un-separator { height:0; border-top:1px solid #d1d5db; margin:0; }
+.un-section-empty { min-height:10px; padding:0; }
+
+.un-content {
+  padding:5px 9px; font-size:12.5px;
+  font-family:"SF Mono","Cascadia Code","Consolas",monospace;
+  line-height:1.75; color:#374151;
+  white-space:normal; overflow-wrap:anywhere;
+}
+.un-content .un-attr-line,
+.un-content .un-method-line { white-space:normal; overflow-wrap:anywhere; }
+.un-vis { color:#6b7280; }
+.un-desc-text {
+  padding:5px 10px; font-size:12px; color:#6b7280;
+  line-height:1.5;
+}
+.un-pkg { font-size:10px; color:#9ca3af; font-family:"SF Mono","Consolas",monospace; }
+
+/* ─── 字段内的类型引用框（type-ref）复刻 ─── */
+.type-ref {
+  display:inline-block; padding:0 4px; border-radius:3px;
+  font-size:11.5px; font-weight:600; white-space:nowrap;
+  vertical-align:baseline; line-height:1.6;
+  cursor:pointer; border:1.2px solid transparent;
+}
+.type-ref:hover { filter:brightness(.94); }
+.tr-class    { border-color:#1e40af; color:#1e40af; background:#eff6ff; }
+.tr-interface{ border-color:#16a34a; color:#16a34a; background:#f0fdf4; }
+.tr-abstract { border-color:#60a5fa; color:#2563eb; background:#eff6ff; }
+.tr-enum     { border-color:#7c3aed; color:#7c3aed; background:#f5f3ff; }
+.tr-annot    { border-color:#f59e0b; color:#d97706; background:#fffbeb; }
+.tr-except   { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+
+/* ════════════════════════════════════════════════
+   7 种类型配色（从效果卡复刻）
+   ════════════════════════════════════════════════ */
+.t-class     { border:2px solid #1e40af; }
+.t-class .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-class .un-classname { color:#1e40af; }
+
+.t-interface { border:2px solid #16a34a; }
+.t-interface .un-name { background:#f0fdf4; border-bottom-color:#86efac; }
+.t-interface .un-classname { color:#16a34a; }
+
+.t-abstract  { border:2px solid #60a5fa; }
+.t-abstract .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-abstract .un-classname { color:#2563eb; font-style:italic; }
+
+.t-enum      { border:2.5px solid #7c3aed; }
+.t-enum .un-name { background:#f5f3ff; border-bottom-color:#c4b5fd; }
+.t-enum .un-classname { color:#7c3aed; }
+
+.t-annot     { border:2.5px solid #f59e0b; }
+.t-annot .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-annot .un-classname { color:#d97706; }
+
+.t-except    { border:2.5px solid #dc2626; }
+.t-except .un-name { background:#fef2f2; border-bottom-color:#fecaca; }
+.t-except .un-classname { color:#dc2626; }
+
+/* 核心类叠加（从效果卡复刻） */
+.t-core {
+  box-shadow:
+    0 0 0 3px rgba(245,158,11,.35),
+    0 0 14px 3px rgba(245,158,11,.18);
+}
+.t-core .un-classname { color:#b45309 !important; }
+
+/* ════════════════════════════════════════════════
+   画布 / 相机 / 世界坐标 / 工具栏 / 图例
+   ════════════════════════════════════════════════ */
+#viewport {
+  position:absolute; inset:0;
+  overflow:hidden; cursor:grab;
+  background:
+    radial-gradient(circle at 1px 1px, #d8dee8 1px, transparent 0) 0 0/24px 24px,
+    linear-gradient(135deg,#f4f6fb 0%,#e9edf4 100%);
+}
+#viewport.grabbing { cursor:grabbing; }
+#camera { position:absolute; left:0; top:0; transform-origin:0 0; }
+#world  { position:relative; }
+
+.layer-band {
+  position:absolute; left:0; border-radius:14px;
+  background:rgba(255,255,255,.45);
+  border:1px dashed #c7cedb;
+  pointer-events:none;
+}
+.layer-label {
+  position:absolute; left:18px; top:8px;
+  font-size:13px; font-weight:700; color:#475569;
+  letter-spacing:.5px; pointer-events:none;
+  background:rgba(255,255,255,.7); padding:2px 10px; border-radius:99px;
+}
+
+#overlay {
+  position:absolute; left:0; top:0; width:100%; height:100%;
+  pointer-events:none; overflow:visible; z-index:1;
+}
+.rel-line { fill:none; }
+.rel-flow {
+  fill:none; stroke:#60a5fa; stroke-width:2;
+  stroke-dasharray:8 16; stroke-linecap:round;
+  opacity:0.85; pointer-events:none;
+  animation: flowDash 1.8s linear infinite;
+}
+.rel-flow.strong { stroke:#6366f1; }
+@keyframes flowDash {
+  from { stroke-dashoffset: 24; }
+  to   { stroke-dashoffset: 0; }
+}
+.rel-label { font-size:11px; fill:#4b5563; font-weight:600; }
+
+/* 工具栏 */
+#toolbar {
+  position:fixed; right:16px; top:16px; z-index:50;
+  display:flex; flex-direction:column; gap:8px;
+}
+#toolbar button {
+  width:38px; height:38px; border:none; border-radius:10px;
+  background:#fff; color:#334155; font-size:18px; cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.12); transition:.15s;
+}
+#toolbar button:hover { background:#1e40af; color:#fff; }
+#searchbox {
+  position:fixed; left:16px; top:16px; z-index:50;
+  display:flex; gap:8px; align-items:center;
+  background:#fff; padding:8px 12px; border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+#searchbox input {
+  border:none; outline:none; font-size:13px; width:180px;
+  font-family:inherit;
+}
+#searchbox .hint { font-size:11px; color:#94a3b8; }
+
+/* 图例 */
+#legend {
+  position:fixed; left:16px; bottom:16px; z-index:50;
+  background:#fff; border-radius:12px; padding:12px 14px;
+  box-shadow:0 2px 10px rgba(0,0,0,.14); font-size:12px;
+  max-width:300px;
+}
+#legend h4 { font-size:12px; margin-bottom:8px; color:#334155; }
+#legend .row { display:flex; flex-wrap:wrap; gap:6px 12px; }
+#legend .item { display:flex; align-items:center; gap:5px; font-size:11px; color:#475569; }
+#legend .sw { width:14px; height:14px; border-radius:3px; }
+#legend .ln { width:22px; height:0; border-top:2px solid #374151; }
+#legend .ln.dash { border-top:2px dashed #374151; }
+#legend .ln.hollow { border-top:2px solid #374151; position:relative; }
+#legend hr { border:none; border-top:1px solid #eef2f7; margin:8px 0; }
+
+/* 顶部标题 */
+#title {
+  position:fixed; left:50%; top:12px; transform:translateX(-50%);
+  z-index:40; text-align:center; pointer-events:none;
+}
+#title h1 { font-size:17px; font-weight:800; color:#1e293b; }
+#title p { font-size:11px; color:#64748b; }
+</style>
+</head>
+<body>
+
+<div id="title">
+  <h1>Spring AI 2.0 · 交互式类图</h1>
+  <p>分层架构 · 核心类琥珀高亮 · 关系线流光追踪（拖拽平移 / 滚轮缩放 / 点击 type-ref 高亮关联线）</p>
+</div>
+
+<div id="searchbox">
+  <input id="searchInput" placeholder="搜索类名 / 中文名…" />
+  <span class="hint">Enter 聚焦</span>
+</div>
+
+<div id="toolbar">
+  <button id="zoomIn" title="放大">＋</button>
+  <button id="zoomOut" title="缩小">－</button>
+  <button id="zoomReset" title="重置视图">⟳</button>
+  <button id="toggleFlow" title="开/关流光">≈</button>
+</div>
+
+<div id="legend">
+  <h4>图例 · 7 种类型</h4>
+  <div class="row">
+    <span class="item"><span class="sw" style="background:#eff6ff;border:2px solid #1e40af"></span>Class</span>
+    <span class="item"><span class="sw" style="background:#f0fdf4;border:2px solid #16a34a"></span>Interface</span>
+    <span class="item"><span class="sw" style="background:#eff6ff;border:2px solid #60a5fa"></span>Abstract</span>
+    <span class="item"><span class="sw" style="background:#f5f3ff;border:2.5px solid #7c3aed"></span>Enum</span>
+    <span class="item"><span class="sw" style="background:#fffbeb;border:2.5px solid #f59e0b"></span>@Annotation</span>
+    <span class="item"><span class="sw" style="background:#fef2f2;border:2.5px solid #dc2626"></span>Exception</span>
+    <span class="item"><span class="sw" style="background:#fff;border:2px solid #1e40af;box-shadow:0 0 0 3px rgba(245,158,11,.4)"></span>Core★</span>
+  </div>
+  <hr>
+  <h4>关系线</h4>
+  <div class="row">
+    <span class="item"><span class="ln"></span>关联/依赖</span>
+    <span class="item"><span class="ln dash"></span>虚线=实现/依赖</span>
+    <span class="item">△ 空心三角=继承/实现</span>
+    <span class="item">◇ 空心菱=聚合</span>
+    <span class="item">◆ 实心菱=组合</span>
+  </div>
+</div>
+
+<div id="viewport">
+  <div id="camera">
+    <div id="world">
+      <svg id="overlay">
+        <defs>
+          <marker id="m-tri-hollow" markerWidth="12" markerHeight="12"
+                  refX="11" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+            <path d="M1 1 L11 6 L1 11 Z" fill="#fff" stroke="#374151" stroke-width="1.3"/>
+          </marker>
+          <marker id="m-arrow-solid" markerWidth="10" markerHeight="10"
+                  refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+            <path d="M1 1 L9 5 L1 9 Z" fill="#374151"/>
+          </marker>
+          <marker id="m-dia-empty" markerWidth="12" markerHeight="12"
+                  refX="1" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#fff" stroke="#374151" stroke-width="1.3"/>
+          </marker>
+          <marker id="m-dia-solid" markerWidth="12" markerHeight="12"
+                  refX="1" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#374151" stroke="#374151" stroke-width="1"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   1. 数据：Spring AI 2.0 核心类（来自官方 reference 文档）
+   type: class | interface | abstract | enum | annotation
+   layer: 分层索引
+   ════════════════════════════════════════════════ */
+const LAYERS = [
+  "① 应用层 / Client API",
+  "② 对话模型 API (Chat Model)",
+  "③ 消息与多模态内容 (Content & Media)",
+  "④ 顾问链 (Advisors)",
+  "⑤ 工具与函数调用 (Tools)",
+  "⑥ 嵌入 / 文档ETL / 向量库",
+  "⑦ 检索增强 (RAG · Modular)",
+  "⑧ 模型上下文协议 (MCP)",
+  "⑨ 图像 / 语音 模型",
+  "⑩ 厂商适配器 (Provider Adapters)"
+];
+
+// 辅助：构造类对象
+function C(id,name,zh,type,layer,core,pkg,desc,attrs,methods){
+  return {id,name,zh,type,layer,core:!!core,pkg,desc,attrs:attrs||[],methods:methods||[]};
+}
+
+const CLASSES = [
+  /* ── L0 应用层 ── */
+  C("chatclient","ChatClient","聊天客户端（主入口）","interface",0,true,"org.springframework.ai.chat.client",
+    "流畅式 API，封装 Prompt 构建→模型调用→响应处理。",[{v:"-",n:"chatModel",t:"ChatModel"}],
+    [{v:"+",n:"prompt",p:"",r:"ChatClientRequestSpec"},{v:"+",n:"prompt",p:"Prompt",r:"ChatClientRequestSpec"},{v:"+",n:"mutate",p:"",r:"ChatClient.Builder"}]),
+  C("chatclient-builder","ChatClient.Builder","客户端构建器","interface",0,true,"org.springframework.ai.chat.client",
+    "构建 ChatClient，配置默认系统提示/工具/顾问。",[{v:"-",n:"chatModel",t:"ChatModel"}],
+    [{v:"+",n:"build",p:"",r:"ChatClient"},{v:"+",n:"defaultSystem",p:"String",r:"Builder"},{v:"+",n:"defaultAdvisors",p:"Advisor...",r:"Builder"},{v:"+",n:"defaultTools",p:"Object...",r:"Builder"}]),
+  C("chatmemory","ChatMemory","对话记忆","interface",0,false,"org.springframework.ai.chat.memory",
+    "管理会话消息的增删查。",[],
+    [{v:"+",n:"add",p:"String, List<Message>",r:"void"},{v:"+",n:"get",p:"String",r:"List<Message>"},{v:"+",n:"clear",p:"String",r:"void"}]),
+  C("messagewindowmemory","MessageWindowChatMemory","窗口记忆实现","class",0,false,"org.springframework.ai.chat.memory",
+    "默认实现，保留系统消息、淘汰最旧消息。",[{v:"-",n:"repository",t:"ChatMemoryRepository"},{v:"-",n:"maxMessages",t:"int"}],
+    [{v:"+",n:"builder",p:"ChatMemoryRepository",r:"Builder"}]),
+  C("chatmemoryrepo","ChatMemoryRepository","记忆仓库","interface",0,false,"org.springframework.ai.chat.memory.repository",
+    "记忆的底层存储抽象。",[],
+    [{v:"+",n:"add",p:"String, Message",r:"void"},{v:"+",n:"get",p:"String",r:"List<Message>"}]),
+  C("inmemoryrepo","InMemoryChatMemoryRepository","内存记忆仓库","class",0,false,"org.springframework.ai.chat.memory.repository",
+    "基于内存的实现。",[],[]),
+
+  /* ── L1 对话模型 API ── */
+  C("model","Model<REQ,RESP>","通用模型根接口","interface",1,false,"org.springframework.ai.model",
+    "Spring AI 通用模型抽象根接口。",[],
+    [{v:"+",n:"call",p:"REQ",r:"RESP"}]),
+  C("modelrequest","ModelRequest<T>","模型请求","interface",1,false,"org.springframework.ai.model",
+    "封装指令(instructions)与可选项(options)。",[],
+    [{v:"+",n:"getInstructions",p:"",r:"T"},{v:"+",n:"getOptions",p:"",r:"ModelOptions"}]),
+  C("modelresponse","ModelResponse<T>","模型响应","interface",1,false,"org.springframework.ai.model",
+    "封装结果集合与元数据。",[],
+    [{v:"+",n:"getResults",p:"",r:"List<T>"},{v:"+",n:"getMetadata",p:"",r:"Object"}]),
+  C("modelresult","ModelResult<T>","单条结果","interface",1,false,"org.springframework.ai.model",
+    "封装输出与元数据。",[],
+    [{v:"+",n:"getOutput",p:"",r:"T"},{v:"+",n:"getMetadata",p:"",r:"Object"}]),
+  C("modeloptions","ModelOptions","模型可选项","interface",1,false,"org.springframework.ai.model",
+    "模型参数基础接口。",[],[]),
+  C("chatmodel","ChatModel","聊天模型（核心抽象）","interface",1,true,"org.springframework.ai.chat.model",
+    "所有聊天模型统一抽象；ChatClient 的高阶封装对象。",[{v:"-",n:"defaultOptions",t:"ChatOptions"}],
+    [{v:"+",n:"call",p:"Prompt",r:"ChatResponse"},{v:"+",n:"call",p:"String",r:"String"}]),
+  C("streamingchatmodel","StreamingChatModel","流式聊天模型","interface",1,false,"org.springframework.ai.chat.model",
+    "响应式流式输出。",[],
+    [{v:"+",n:"stream",p:"Prompt",r:"Flux<ChatResponse>"}]),
+  C("prompt","Prompt","提示词载体","class",1,true,"org.springframework.ai.chat.prompt",
+    "承载消息集合与可选 ChatOptions。",[{v:"-",n:"messages",t:"List<Message>"},{v:"-",n:"modelOptions",t:"ChatOptions"}],
+    []),
+  C("chatoptions","ChatOptions","聊天选项","interface",1,false,"org.springframework.ai.chat.options",
+    "可移植的模型参数（温度/topP/模型名）。",[],
+    [{v:"+",n:"getModel",p:"",r:"String"},{v:"+",n:"getTemperature",p:"",r:"Double"},{v:"+",n:"mutate",p:"",r:"Builder"}]),
+  C("chatresponse","ChatResponse","聊天响应","class",1,false,"org.springframework.ai.chat.model",
+    "封装 generations 与元数据。",[{v:"-",n:"generations",t:"List<Generation>"},{v:"-",n:"metadata",t:"ChatResponseMetadata"}],
+    []),
+  C("generation","Generation","单条生成结果","class",1,false,"org.springframework.ai.chat.model",
+    "封装 assistantMessage 及生成元数据。",[{v:"-",n:"assistantMessage",t:"AssistantMessage"}],
+    []),
+
+  /* ── L2 消息与内容 ── */
+  C("content","Content","内容根接口","interface",2,false,"org.springframework.ai.content",
+    "文本 + 元数据的统一内容接口。",[],
+    [{v:"+",n:"getText",p:"",r:"String"},{v:"+",n:"getMetadata",p:"",r:"Map"}]),
+  C("message","Message","消息接口","interface",2,true,"org.springframework.ai.chat.messages",
+    "对话消息根接口（区分角色）。",[],
+    [{v:"+",n:"getMessageType",p:"",r:"MessageType"}]),
+  C("mediacontent","MediaContent","多模态内容","interface",2,false,"org.springframework.ai.chat.messages",
+    "携带 Media 列表的内容接口。",[],
+    [{v:"+",n:"getMedia",p:"",r:"Collection<Media>"}]),
+  C("messagetype","MessageType","消息类型枚举","enum",2,false,"org.springframework.ai.chat.messages",
+    "USER / SYSTEM / ASSISTANT / TOOL。",["USER","SYSTEM","ASSISTANT","TOOL"],[]),
+  C("usermessage","UserMessage","用户消息","class",2,false,"org.springframework.ai.chat.messages",
+    "用户输入，可含多模态 Media。",[{v:"-",n:"text",t:"String"},{v:"-",n:"media",t:"List<Media>"}],
+    []),
+  C("systemmessage","SystemMessage","系统消息","class",2,false,"org.springframework.ai.chat.messages",
+    "系统角色设定。",[],[]),
+  C("assistantmessage","AssistantMessage","助手消息","class",2,false,"org.springframework.ai.chat.messages",
+    "模型返回内容。",[],[]),
+  C("toolmessage","ToolMessage","工具消息","class",2,false,"org.springframework.ai.chat.messages",
+    "函数/工具调用结果。",[],[]),
+  C("media","Media","媒体内容","class",2,false,"org.springframework.ai.content",
+    "图片/音频/视频等多模态数据。",[{v:"-",n:"dataBuffer",t:"DataBuffer"},{v:"-",n:"mimeType",t:"MimeType"},{v:"-",n:"metadata",t:"Map"}],
+    []),
+
+  /* ── L3 顾问链 ── */
+  C("advisor","Advisor","顾问接口","interface",3,true,"org.springframework.ai.chat.client.advisor.api",
+    "拦截并增强 ChatClient 调用的扩展点。",[],
+    [{v:"+",n:"getName",p:"",r:"String"},{v:"+",n:"getOrder",p:"",r:"int"}]),
+  C("calladvisor","CallAdvisor","同步顾问","interface",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "非流式场景顾问。",[],
+    [{v:"+",n:"adviseCall",p:"ChatClientRequest, CallAdvisorChain",r:"ChatClientResponse"}]),
+  C("streamadvisor","StreamAdvisor","流式顾问","interface",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "流式场景顾问。",[],
+    [{v:"+",n:"adviseStream",p:"ChatClientRequest, StreamAdvisorChain",r:"Flux<ChatClientResponse>"}]),
+  C("advisorchain","AdvisorChain","顾问链","interface",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "推进链执行。",[],
+    [{v:"+",n:"getNext",p:"",r:"Advisor"}]),
+  C("calladvisorchain","CallAdvisorChain","同步顾问链","interface",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "同步链。",[],
+    [{v:"+",n:"nextCall",p:"ChatClientRequest",r:"ChatClientResponse"}]),
+  C("streamadvisorchain","StreamAdvisorChain","流式顾问链","interface",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "流式链。",[],
+    [{v:"+",n:"nextStream",p:"ChatClientRequest",r:"Flux<ChatClientResponse>"}]),
+  C("baseadvisor","BaseAdvisor","顾问抽象基类","abstract",3,false,"org.springframework.ai.chat.client.advisor.api",
+    "before/after 钩子基类。",[],
+    [{v:"#",n:"before",p:"ChatClientRequest, AdvisorChain",r:"ChatClientRequest"},{v:"#",n:"after",p:"ChatClientResponse, AdvisorChain",r:"ChatClientResponse"}]),
+  C("simpleloggeradvisor","SimpleLoggerAdvisor","日志顾问","class",3,false,"org.springframework.ai.chat.client.advisor",
+    "打印请求/响应日志。",[],[]),
+  C("messagechatmemoryadvisor","MessageChatMemoryAdvisor","记忆顾问","class",3,false,"org.springframework.ai.chat.client.advisor",
+    "将记忆作为消息注入 Prompt。",[{v:"-",n:"chatMemory",t:"ChatMemory"}],
+    [{v:"+",n:"builder",p:"ChatMemory",r:"Builder"}]),
+
+  /* ── L4 工具与函数调用 ── */
+  C("toolcallback","ToolCallback","工具回调","interface",4,true,"org.springframework.ai.tool",
+    "工具建模核心接口。",[],
+    [{v:"+",n:"call",p:"String",r:"String"},{v:"+",n:"getToolDefinition",p:"",r:"ToolDefinition"},{v:"+",n:"getToolMetadata",p:"",r:"ToolMetadata"}]),
+  C("toolcallbackresolver","ToolCallbackResolver","工具解析器","interface",4,false,"org.springframework.ai.tool",
+    "按名称解析 ToolCallback。",[],
+    [{v:"+",n:"resolve",p:"String",r:"ToolCallback"}]),
+  C("tool-annotation","@Tool","工具注解","annotation",4,false,"org.springframework.ai.tool.annotation",
+    "标记方法为可调用工具。",[{v:"",n:"name",t:"String"},{v:"",n:"description",t:"String"},{v:"",n:"returnDirect",t:"boolean"}],
+    []),
+  C("toolparam-annotation","@ToolParam","工具参数注解","annotation",4,false,"org.springframework.ai.tool.annotation",
+    "补充参数 JSON Schema 信息。",[{v:"",n:"description",t:"String"},{v:"",n:"required",t:"boolean"}],
+    []),
+  C("methodtoolcallback","MethodToolCallback","方法工具回调","class",4,false,"org.springframework.ai.tool.method",
+    "将普通方法包装为 ToolCallback。",[{v:"-",n:"toolMethod",t:"Method"},{v:"-",n:"toolObject",t:"Object"}],
+    []),
+  C("functiontoolcallback","FunctionToolCallback","函数工具回调","class",4,false,"org.springframework.ai.tool.function",
+    "将 Function/Supplier 包装为工具。",[{v:"-",n:"toolFunction",t:"Function"}],[]),
+  C("toolcallingmanager","ToolCallingManager","工具调用管理器","interface",4,false,"org.springframework.ai.tool",
+    "驱动工具调用生命周期。",[{v:"-",n:"toolCallbacks",t:"List<ToolCallback>"},{v:"-",n:"toolCallbackResolver",t:"ToolCallbackResolver"}],
+    [{v:"+",n:"resolveToolDefinitions",p:"ToolCallingChatOptions",r:"List<ToolDefinition>"},{v:"+",n:"executeToolCalls",p:"Prompt, ChatResponse",r:"ToolExecutionResult"}]),
+  C("defaulttoolcallingmanager","DefaultToolCallingManager","默认工具管理器","class",4,false,"org.springframework.ai.tool",
+    "自动配置实现。",[{v:"-",n:"exceptionProcessor",t:"ToolExecutionExceptionProcessor"}],[]),
+  C("toolcallingadvisor","ToolCallingAdvisor","工具调用顾问","class",4,true,"org.springframework.ai.chat.client.advisor",
+    "处理「模型请求→执行→回传」工具循环。",[{v:"-",n:"toolCallingManager",t:"ToolCallingManager"}],
+    []),
+  C("toolexecutionresult","ToolExecutionResult","工具执行结果","class",4,false,"org.springframework.ai.tool",
+    "封装工具执行后的对话历史。",[{v:"-",n:"conversationHistory",t:"List<Message>"}],[]),
+
+  /* ── L5 嵌入 / 文档ETL / 向量库 ── */
+  C("embeddingmodel","EmbeddingModel","嵌入模型（核心抽象）","interface",5,true,"org.springframework.ai.embedding",
+    "文本/文档 → 向量。",[],
+    [{v:"+",n:"call",p:"EmbeddingRequest",r:"EmbeddingResponse"},{v:"+",n:"embed",p:"String",r:"float[]"},{v:"+",n:"embed",p:"Document",r:"float[]"},{v:"+",n:"dimensions",p:"",r:"int"}]),
+  C("embeddingrequest","EmbeddingRequest","嵌入请求","class",5,false,"org.springframework.ai.embedding",
+    "文本列表 + 嵌入选项。",[{v:"-",n:"inputs",t:"List<String>"},{v:"-",n:"options",t:"EmbeddingOptions"}],
+    []),
+  C("embeddingresponse","EmbeddingResponse","嵌入响应","class",5,false,"org.springframework.ai.embedding",
+    "封装 Embedding 列表。",[{v:"-",n:"embeddings",t:"List<Embedding>"}],[]),
+  C("embedding","Embedding","单条向量","class",5,false,"org.springframework.ai.embedding",
+    "一个文本输入对应的向量。",[{v:"-",n:"embedding",t:"float[]"}],[]),
+  C("document","Document","文档/知识单元","class",5,true,"org.springframework.ai.document",
+    "ETL 与向量库的核心数据单元。",[{v:"-",n:"id",t:"String"},{v:"-",n:"content",t:"String"},{v:"-",n:"metadata",t:"Map<String,Object>"},{v:"-",n:"media",t:"Media"},{v:"-",n:"metadataMode",t:"MetadataMode"}],
+    [{v:"+",n:"getFormattedContent",p:"MetadataMode",r:"String"}]),
+  C("metadatamode","MetadataMode","元数据模式枚举","enum",5,false,"org.springframework.ai.document",
+    "ALL / NONE / EMBED / CONTENT。",["ALL","NONE","EMBED","CONTENT"],[]),
+  C("documentreader","DocumentReader","文档读取器","interface",5,false,"org.springframework.ai.document.reader",
+    "读取为 List<Document>。",[],
+    [{v:"+",n:"get",p:"",r:"List<Document>"}]),
+  C("documenttransformer","DocumentTransformer","文档转换器","interface",5,false,"org.springframework.ai.document.transformer",
+    "List<Document> → List<Document>。",[],
+    [{v:"+",n:"apply",p:"List<Document>",r:"List<Document>"}]),
+  C("documentwriter","DocumentWriter","文档写入器","interface",5,false,"org.springframework.ai.document.writer",
+    "消费 List<Document>（如写入向量库）。",[],
+    [{v:"+",n:"accept",p:"List<Document>",r:"void"}]),
+  C("textsplitter","TextSplitter","文本切分器","abstract",5,false,"org.springframework.ai.document.transformer",
+    "切分文档以适配上下文窗口。",[],
+    [{v:"#",n:"split",p:"List<Document>",r:"List<Document>"}]),
+  C("tokentextsplitter","TokenTextSplitter","令牌切分器","class",5,false,"org.springframework.ai.document.transformer",
+    "按 token 切分。",[],[]),
+  C("vectorstore","VectorStore","向量库（核心抽象）","interface",5,true,"org.springframework.ai.vectorstore",
+    "统一向量库 CRUD 抽象。",[],
+    [{v:"+",n:"add",p:"List<Document>",r:"void"},{v:"+",n:"delete",p:"List<String>",r:"void"},{v:"+",n:"similaritySearch",p:"SearchRequest",r:"List<Document>"}]),
+  C("vectorstoreretriever","VectorStoreRetriever","向量检索器","interface",5,false,"org.springframework.ai.vectorstore",
+    "只读相似度检索。",[],
+    [{v:"+",n:"similaritySearch",p:"SearchRequest",r:"List<Document>"}]),
+  C("searchrequest","SearchRequest","检索请求","class",5,false,"org.springframework.ai.vectorstore",
+    "query / topK / 阈值 / 过滤表达式。",[{v:"-",n:"query",t:"String"},{v:"-",n:"topK",t:"int"},{v:"-",n:"similarityThreshold",t:"double"}],
+    []),
+
+  /* ── L6 RAG ── */
+  C("raadvisor","RetrievalAugmentationAdvisor","RAG 编排顾问","class",6,true,"org.springframework.ai.rag.advisor",
+    "模块化 RAG 流水线编排核心。",[{v:"-",n:"documentRetriever",t:"DocumentRetriever"},{v:"-",n:"queryAugmenter",t:"QueryAugmenter"}],
+    [{v:"+",n:"builder",p:"",r:"Builder"}]),
+  C("documentretriever","DocumentRetriever","文档检索器","interface",6,false,"org.springframework.ai.rag.retriever",
+    "按 Query 检索文档。",[],
+    [{v:"+",n:"retrieve",p:"Query",r:"List<Document>"}]),
+  C("vsdocumentretriever","VectorStoreDocumentRetriever","向量库检索器","class",6,false,"org.springframework.ai.rag.retriever",
+    "基于 VectorStore 的检索实现。",[{v:"-",n:"vectorStore",t:"VectorStore"},{v:"-",n:"similarityThreshold",t:"double"},{v:"-",n:"topK",t:"int"}],
+    []),
+  C("query","Query","检索查询","class",6,false,"org.springframework.ai.rag.query",
+    "检索管线流动的查询载体。",[{v:"-",n:"text",t:"String"},{v:"-",n:"history",t:"List<Message>"},{v:"-",n:"context",t:"Map"}],
+    []),
+  C("querytransformer","QueryTransformer","查询转换器","interface",6,false,"org.springframework.ai.rag.transform",
+    "改写查询以提升检索。",[],
+    [{v:"+",n:"transform",p:"Query",r:"Query"}]),
+  C("rewritequerytransformer","RewriteQueryTransformer","重写转换器","class",6,false,"org.springframework.ai.rag.transform",
+    "用 LLM 重写查询。",[],[]),
+  C("queryexpander","QueryExpander","查询扩展器","interface",6,false,"org.springframework.ai.rag.expand",
+    "生成多个子查询。",[],
+    [{v:"+",n:"expand",p:"Query",r:"List<Query>"}]),
+  C("multiqueryexpander","MultiQueryExpander","多查询扩展器","class",6,false,"org.springframework.ai.rag.expand",
+    "生成 N 个变体查询。",[],[]),
+  C("documentjoiner","DocumentJoiner","文档合并器","interface",6,false,"org.springframework.ai.rag.join",
+    "合并多查询结果。",[],
+    [{v:"+",n:"join",p:"Map<Query,List<Document>>",r:"List<Document>"}]),
+  C("concatenationjoiner","ConcatenationDocumentJoiner","拼接合并器","class",6,false,"org.springframework.ai.rag.join",
+    "顺序拼接。",[],[]),
+  C("documentpostprocessor","DocumentPostProcessor","文档后处理器","interface",6,false,"org.springframework.ai.rag.postretrieval",
+    "重排/压缩检索文档。",[],
+    [{v:"+",n:"process",p:"Query, List<Document>",r:"List<Document>"}]),
+  C("queryaugmenter","QueryAugmenter","查询增强器","interface",6,false,"org.springframework.ai.rag.augment",
+    "把检索文档注入 Prompt。",[],
+    [{v:"+",n:"augment",p:"Query, List<Document>",r:"QueryAugmenterResult"}]),
+  C("contextualqueryaugmenter","ContextualQueryAugmenter","上下文增强器","class",6,false,"org.springframework.ai.rag.augment",
+    "默认实现，拼接上下文块。",[],[]),
+
+  /* ── L7 MCP ── */
+  C("mcpclient","McpClient","MCP 客户端工厂","class",7,false,"org.springframework.ai.mcp",
+    "建立并管理与 MCP Server 的连接。",[],
+    [{v:"+",n:"sync",p:"McpClientTransport",r:"McpSyncClient"},{v:"+",n:"async",p:"McpClientTransport",r:"McpAsyncClient"}]),
+  C("mcpsyncclient","McpSyncClient","同步 MCP 客户端","class",7,false,"org.springframework.ai.mcp",
+    "同步调用工具/资源/提示。",[{v:"-",n:"session",t:"McpClientSession"}],
+    []),
+  C("mcpasyncclient","McpAsyncClient","异步 MCP 客户端","class",7,false,"org.springframework.ai.mcp",
+    "响应式调用。",[],[]),
+  C("mcptoolcallback","McpToolCallback","MCP 工具回调","class",7,false,"org.springframework.ai.mcp",
+    "把 MCP 工具暴露为 ToolCallback。",[{v:"-",n:"client",t:"McpSyncClient"}],
+    []),
+
+  /* ── L8 图像 / 语音 ── */
+  C("imagemodel","ImageModel","图像模型","interface",8,false,"org.springframework.ai.image",
+    "文生图统一抽象。",[],
+    [{v:"+",n:"call",p:"ImagePrompt",r:"ImageResponse"}]),
+  C("imageprompt","ImagePrompt","图像提示","class",8,false,"org.springframework.ai.image",
+    "封装 ImageMessage 列表与选项。",[{v:"-",n:"messages",t:"List<ImageMessage>"}],[]),
+  C("imageresponse","ImageResponse","图像响应","class",8,false,"org.springframework.ai.image",
+    "封装 ImageGeneration 列表。",[{v:"-",n:"imageGenerations",t:"List<ImageGeneration>"}],[]),
+  C("imagegeneration","ImageGeneration","单张生成图","class",8,false,"org.springframework.ai.image",
+    "封装 Image。",[{v:"-",n:"image",t:"Image"}],[]),
+  C("image","Image","图像","class",8,false,"org.springframework.ai.image",
+    "url 或 base64 图像数据。",[{v:"-",n:"url",t:"String"},{v:"-",n:"b64Json",t:"String"}],[]),
+  C("transcriptionmodel","TranscriptionModel","语音转写模型","interface",8,false,"org.springframework.ai.audio.transcribe",
+    "Speech-to-Text 抽象。",[],
+    [{v:"+",n:"call",p:"AudioTranscriptionPrompt",r:"AudioTranscriptionResponse"}]),
+  C("audiotranscriptionprompt","AudioTranscriptionPrompt","转写提示","class",8,false,"org.springframework.ai.audio.transcribe",
+    "封装音频资源与选项。",[{v:"-",n:"resource",t:"Resource"}],[]),
+  C("audiotranscriptionresponse","AudioTranscriptionResponse","转写响应","class",8,false,"org.springframework.ai.audio.transcribe",
+    "封装转写文本。",[],[]),
+  C("speechmodel","SpeechModel","语音合成模型","interface",8,false,"org.springframework.ai.audio.speech",
+    "Text-to-Speech 抽象。",[],
+    [{v:"+",n:"call",p:"SpeechPrompt",r:"SpeechResponse"}]),
+  C("speechprompt","SpeechPrompt","语音合成提示","class",8,false,"org.springframework.ai.audio.speech",
+    "封装文本与选项。",[{v:"-",n:"instructions",t:"SpeechPromptInstructions"}],[]),
+  C("speechresponse","SpeechResponse","语音合成响应","class",8,false,"org.springframework.ai.audio.speech",
+    "封装音频结果。",[],[]),
+
+  /* ── L9 厂商适配器 ── */
+  C("openaichatmodel","OpenAiChatModel","OpenAI 聊天模型","class",9,false,"org.springframework.ai.openai",
+    "OpenAI 实现（流式/多模态/函数调用）。",[{v:"-",n:"options",t:"OpenAiChatOptions"}],
+    []),
+  C("pgvectorstore","PgVectorStore","PGVector 向量库","class",9,false,"org.springframework.ai.vectorstore.pgvector",
+    "PostgreSQL + pgvector 实现。",[{v:"-",n:"jdbcTemplate",t:"JdbcTemplate"}],[]),
+  C("simplevectorstore","SimpleVectorStore","内存向量库","class",9,false,"org.springframework.ai.vectorstore",
+    "仅用于测试/原型。",[],[])
+];
+
+/* ════════════════════════════════════════════════
+   2. 关系定义
+   type: inheritance | realization | association | aggregation | composition | dependency
+   fromRef: 源类字段/参数中触发关系的类型名（用于 type-ref 锚点）
+   strong: 是否流光主线
+   ════════════════════════════════════════════════ */
+const RELS = [
+  // L0
+  {from:"chatclient", to:"chatmodel", type:"association", fromRef:"ChatModel", strong:true, label:"uses"},
+  {from:"chatclient", to:"advisor", type:"association", fromRef:"Advisor", label:"advisors"},
+  {from:"chatclient", to:"toolcallingadvisor", type:"association", fromRef:"ToolCallingAdvisor", label:"tools→"},
+  {from:"chatclient-builder", to:"chatclient", type:"dependency", label:"build()"},
+  {from:"chatclient-builder", to:"chatmodel", type:"association", fromRef:"ChatModel", label:"holds"},
+  {from:"messagewindowmemory", to:"chatmemory", type:"realization"},
+  {from:"messagewindowmemory", to:"chatmemoryrepo", type:"composition", fromRef:"ChatMemoryRepository", label:"repository"},
+  {from:"inmemoryrepo", to:"chatmemoryrepo", type:"realization"},
+
+  // L1
+  {from:"chatmodel", to:"model", type:"realization"},
+  {from:"chatmodel", to:"streamingchatmodel", type:"realization"},
+  {from:"chatmodel", to:"prompt", type:"dependency", fromRef:"Prompt", strong:true, label:"call(Prompt)"},
+  {from:"chatmodel", to:"chatresponse", type:"dependency", fromRef:"ChatResponse", strong:true, label:"returns"},
+  {from:"prompt", to:"modelrequest", type:"realization"},
+  {from:"prompt", to:"message", type:"association", fromRef:"Message", strong:true, label:"messages"},
+  {from:"prompt", to:"chatoptions", type:"association", fromRef:"ChatOptions", label:"options"},
+  {from:"chatresponse", to:"modelresponse", type:"realization"},
+  {from:"chatresponse", to:"generation", type:"association", fromRef:"Generation", strong:true, label:"generations"},
+  {from:"generation", to:"modelresult", type:"realization"},
+  {from:"generation", to:"assistantmessage", type:"association", fromRef:"AssistantMessage", label:"output"},
+  {from:"chatoptions", to:"modeloptions", type:"realization"},
+
+  // L2
+  {from:"message", to:"content", type:"realization"},
+  {from:"mediacontent", to:"content", type:"realization"},
+  {from:"usermessage", to:"message", type:"realization"},
+  {from:"usermessage", to:"mediacontent", type:"realization"},
+  {from:"usermessage", to:"media", type:"association", fromRef:"Media", label:"media"},
+  {from:"systemmessage", to:"message", type:"realization"},
+  {from:"assistantmessage", to:"message", type:"realization"},
+  {from:"toolmessage", to:"message", type:"realization"},
+
+  // L3
+  {from:"calladvisor", to:"advisor", type:"realization"},
+  {from:"streamadvisor", to:"advisor", type:"realization"},
+  {from:"calladvisorchain", to:"advisorchain", type:"realization"},
+  {from:"streamadvisorchain", to:"advisorchain", type:"realization"},
+  {from:"simpleloggeradvisor", to:"calladvisor", type:"realization"},
+  {from:"simpleloggeradvisor", to:"streamadvisor", type:"realization"},
+  {from:"messagechatmemoryadvisor", to:"advisor", type:"realization"},
+  {from:"messagechatmemoryadvisor", to:"chatmemory", type:"association", fromRef:"ChatMemory", label:"memory"},
+  {from:"baseadvisor", to:"advisor", type:"realization"},
+
+  // L4 Tools
+  {from:"toolcallingadvisor", to:"advisor", type:"realization"},
+  {from:"toolcallingadvisor", to:"toolcallingmanager", type:"association", fromRef:"ToolCallingManager", strong:true, label:"manager"},
+  {from:"toolcallingmanager", to:"toolcallback", type:"association", fromRef:"ToolCallback", strong:true, label:"callbacks"},
+  {from:"toolcallingmanager", to:"toolcallbackresolver", type:"association", fromRef:"ToolCallbackResolver", label:"resolver"},
+  {from:"toolcallingmanager", to:"toolexecutionresult", type:"dependency", fromRef:"ToolExecutionResult", label:"returns"},
+  {from:"defaulttoolcallingmanager", to:"toolcallingmanager", type:"realization"},
+  {from:"methodtoolcallback", to:"toolcallback", type:"realization"},
+  {from:"functiontoolcallback", to:"toolcallback", type:"realization"},
+  {from:"mcptoolcallback", to:"toolcallback", type:"realization"},
+  {from:"mcptoolcallback", to:"mcpsyncclient", type:"association", fromRef:"McpSyncClient", label:"client"},
+
+  // L5 Embedding/VectorStore/Document
+  {from:"embeddingmodel", to:"model", type:"realization"},
+  {from:"embeddingmodel", to:"embeddingrequest", type:"dependency", fromRef:"EmbeddingRequest", label:"call"},
+  {from:"embeddingmodel", to:"embeddingresponse", type:"dependency", fromRef:"EmbeddingResponse", label:"returns"},
+  {from:"embeddingmodel", to:"document", type:"dependency", fromRef:"Document", strong:true, label:"embed(Document)"},
+  {from:"embeddingrequest", to:"modelrequest", type:"realization"},
+  {from:"embeddingresponse", to:"modelresponse", type:"realization"},
+  {from:"embedding", to:"modelresult", type:"realization"},
+  {from:"document", to:"media", type:"association", fromRef:"Media", label:"media"},
+  {from:"document", to:"metadatamode", type:"association", fromRef:"MetadataMode", label:"mode"},
+  {from:"textsplitter", to:"documenttransformer", type:"realization"},
+  {from:"tokentextsplitter", to:"textsplitter", type:"realization"},
+  {from:"vectorstore", to:"documentwriter", type:"realization"},
+  {from:"vectorstore", to:"vectorstoreretriever", type:"realization"},
+  {from:"vectorstore", to:"document", type:"association", fromRef:"Document", strong:true, label:"add(List<Document>)"},
+  {from:"vectorstore", to:"searchrequest", type:"association", fromRef:"SearchRequest", label:"search"},
+  {from:"documentreader", to:"document", type:"dependency", fromRef:"Document", label:"reads→"},
+  {from:"documenttransformer", to:"document", type:"dependency", fromRef:"Document", label:"transforms"},
+  {from:"documentwriter", to:"document", type:"dependency", fromRef:"Document", label:"writes"},
+
+  // L6 RAG
+  {from:"raadvisor", to:"advisor", type:"realization", strong:true},
+  {from:"raadvisor", to:"documentretriever", type:"association", fromRef:"DocumentRetriever", strong:true, label:"retriever"},
+  {from:"raadvisor", to:"queryaugmenter", type:"association", fromRef:"QueryAugmenter", label:"augmenter"},
+  {from:"vsdocumentretriever", to:"documentretriever", type:"realization"},
+  {from:"vsdocumentretriever", to:"vectorstore", type:"association", fromRef:"VectorStore", strong:true, label:"store"},
+  {from:"documentretriever", to:"document", type:"dependency", fromRef:"Document", label:"retrieve"},
+  {from:"documentretriever", to:"query", type:"dependency", fromRef:"Query", label:"retrieve(Query)"},
+  {from:"querytransformer", to:"query", type:"dependency", fromRef:"Query", label:"transform"},
+  {from:"rewritequerytransformer", to:"querytransformer", type:"realization"},
+  {from:"queryexpander", to:"query", type:"dependency", fromRef:"Query", label:"expand"},
+  {from:"multiqueryexpander", to:"queryexpander", type:"realization"},
+  {from:"documentjoiner", to:"document", type:"dependency", fromRef:"Document", label:"join"},
+  {from:"concatenationjoiner", to:"documentjoiner", type:"realization"},
+  {from:"documentpostprocessor", to:"document", type:"dependency", fromRef:"Document", label:"process"},
+  {from:"queryaugmenter", to:"document", type:"dependency", fromRef:"Document", label:"augment"},
+  {from:"contextualqueryaugmenter", to:"queryaugmenter", type:"realization"},
+
+  // L7 MCP
+  {from:"mcpclient", to:"mcpsyncclient", type:"dependency", fromRef:"McpSyncClient", label:"sync()"},
+  {from:"mcpclient", to:"mcpasyncclient", type:"dependency", fromRef:"McpAsyncClient", label:"async()"},
+
+  // L8 Other models
+  {from:"imagemodel", to:"model", type:"realization"},
+  {from:"imagemodel", to:"imageprompt", type:"dependency", fromRef:"ImagePrompt", label:"call"},
+  {from:"imagemodel", to:"imageresponse", type:"dependency", fromRef:"ImageResponse", label:"returns"},
+  {from:"imageprompt", to:"modelrequest", type:"realization"},
+  {from:"imageresponse", to:"modelresponse", type:"realization"},
+  {from:"imagegeneration", to:"modelresult", type:"realization"},
+  {from:"imagegeneration", to:"image", type:"association", fromRef:"Image", label:"image"},
+  {from:"transcriptionmodel", to:"model", type:"realization"},
+  {from:"transcriptionmodel", to:"audiotranscriptionprompt", type:"dependency", fromRef:"AudioTranscriptionPrompt", label:"call"},
+  {from:"transcriptionmodel", to:"audiotranscriptionresponse", type:"dependency", fromRef:"AudioTranscriptionResponse", label:"returns"},
+  {from:"speechmodel", to:"model", type:"realization"},
+  {from:"speechmodel", to:"speechprompt", type:"dependency", fromRef:"SpeechPrompt", label:"call"},
+  {from:"speechmodel", to:"speechresponse", type:"dependency", fromRef:"SpeechResponse", label:"returns"},
+
+  // L9 Adapters
+  {from:"openaichatmodel", to:"chatmodel", type:"realization"},
+  {from:"pgvectorstore", to:"vectorstore", type:"realization"},
+  {from:"simplevectorstore", to:"vectorstore", type:"realization"}
+];
+
+/* ════════════════════════════════════════════════
+   3. 渲染
+   ════════════════════════════════════════════════ */
+const classMap = {};
+CLASSES.forEach(c => classMap[c.name] = c);
+
+const TYPE_REF_CLASS = {
+  class:"tr-class", interface:"tr-interface", abstract:"tr-abstract",
+  enum:"tr-enum", annotation:"tr-annot", exception:"tr-except"
+};
+function trClassOf(type){ return TYPE_REF_CLASS[type] || "tr-class"; }
+
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// 将类型字符串中的已知类名渲染为 type-ref 高亮 span
+let refCounter = {};
+let firstRef = {};   // fromId|TypeName -> spanId
+function typeSpan(typeStr, fromId){
+  if(!typeStr) return "";
+  return typeStr.replace(/([A-Za-z_][\w$]*)(<([^<>]*)>)?/g, (m, base, _g, inner) => {
+    let out = "";
+    if(classMap[base]){
+      const trc = trClassOf(classMap[base].type);
+      const id = "ref-" + fromId + "-" + base + "-" + (refCounter[fromId] = (refCounter[fromId]||0)+1);
+      if(!firstRef[fromId + "|" + base]) firstRef[fromId + "|" + base] = id;
+      out += '<span class="type-ref ' + trc + '" id="' + id + '">' + base + '</span>';
+    } else {
+      out += esc(base);
+    }
+    if(inner !== undefined){
+      out += '&lt;' + typeSpan(inner, fromId) + '&gt;';
+    }
+    return out;
+  });
+}
+
+function stereotypeOf(type){
+  if(type==="interface") return '<div class="un-stereotype">«interface»</div>';
+  if(type==="enum") return '<div class="un-stereotype">«enum»</div>';
+  if(type==="annotation") return '<div class="un-stereotype">@Annotation</div>';
+  if(type==="exception") return '<div class="un-stereotype">«exception»</div>';
+  return '';
+}
+
+function renderCard(c){
+  const node = document.createElement('div');
+  node.className = 'uml-node t-' + c.type + (c.core ? ' t-core' : '');
+  node.id = 'node-' + c.id;
+  node.style.position = 'absolute';
+  node.dataset.cid = c.id;
+
+  let html = '<div class="un-name">'
+    + stereotypeOf(c.type)
+    + '<div class="un-classname">' + esc(c.name) + (c.core ? ' ★' : '') + '</div>'
+    + '<div class="un-desc">' + esc(c.zh) + '</div>'
+    + '</div>';
+
+  // 属性区
+  html += '<div class="un-separator"></div>';
+  if(c.attrs.length){
+    html += '<div class="un-section un-content">';
+    c.attrs.forEach(a => {
+      html += '<div class="un-attr-line">'
+        + '<span class="un-vis">' + esc(a.v||'') + '</span> '
+        + esc(a.n) + ': ' + typeSpan(a.t, c.id)
+        + '</div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="un-section un-section-empty"></div>';
+  }
+
+  // 方法区
+  html += '<div class="un-separator"></div>';
+  if(c.methods.length){
+    html += '<div class="un-section un-content">';
+    c.methods.forEach(m => {
+      const params = m.p ? '(' + typeSpan(m.p, c.id) + ')' : '()';
+      const ret = m.r ? ': ' + typeSpan(m.r, c.id) : '';
+      html += '<div class="un-method-line">'
+        + '<span class="un-vis">' + esc(m.v) + '</span> '
+        + esc(m.n) + params + ret
+        + '</div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="un-section un-section-empty"></div>';
+  }
+
+  // 描述/包区
+  html += '<div class="un-separator"></div>';
+  html += '<div class="un-section un-desc-text">' + esc(c.desc)
+        + '<br><span class="un-pkg">' + esc(c.pkg) + '</span></div>';
+
+  node.innerHTML = html;
+  return node;
+}
+
+/* ════════════════════════════════════════════════
+   4. 分层布局
+   ════════════════════════════════════════════════ */
+const CARD_W = 226, GAP_X = 30, MARGIN_X = 30, MARGIN_TOP = 56, GAP_Y = 46;
+const world = document.getElementById('world');
+const overlay = document.getElementById('overlay');
+const camera = document.getElementById('camera');
+const viewport = document.getElementById('viewport');
+
+// 按层分组，计算每层的列布局
+const byLayer = LAYERS.map(() => []);
+CLASSES.forEach(c => byLayer[c.layer].push(c));
+
+// 先渲染所有节点（临时 top，便于测量高度）
+const cardEls = {};
+CLASSES.forEach(c => {
+  const el = renderCard(c);
+  world.appendChild(el);
+  cardEls[c.id] = el;
+});
+
+let layerY = [];   // 每层起始 y
+let layerMaxH = [];
+let layerWidth = [];
+
+function layoutPass(){
+  let y = MARGIN_TOP;
+  let totalH = 0;
+  for(let L=0; L<LAYERS.length; L++){
+    const list = byLayer[L];
+    if(list.length === 0){ layerY[L] = y; layerMaxH[L] = 0; layerWidth[L] = 0; continue; }
+    let x = MARGIN_X;
+    let maxH = 0;
+    list.forEach(c => {
+      const el = cardEls[c.id];
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      const h = el.offsetHeight;
+      if(h > maxH) maxH = h;
+      x += CARD_W + GAP_X;
+    });
+    layerWidth[L] = x - GAP_X + MARGIN_X;
+    layerY[L] = y;
+    layerMaxH[L] = maxH;
+    y += maxH + GAP_Y + 34; // +34 给层标签留白
+    totalH = y;
+  }
+  const totalW = Math.max(...layerWidth);
+  world.style.width = totalW + 'px';
+  world.style.height = totalH + 'px';
+  overlay.setAttribute('width', totalW);
+  overlay.setAttribute('height', totalH);
+  overlay.style.width = totalW + 'px';
+  overlay.style.height = totalH + 'px';
+
+  // 层背景带与标签
+  drawLayerBands();
+  drawRelationships();
+}
+
+// 层背景带
+let bandLayer = null;
+function drawLayerBands(){
+  if(bandLayer) bandLayer.remove();
+  bandLayer = document.createElement('div');
+  bandLayer.id = 'bandLayer';
+  bandLayer.style.position = 'absolute';
+  bandLayer.style.left = '0'; bandLayer.style.top = '0';
+  bandLayer.style.width = world.style.width;
+  bandLayer.style.height = world.style.height;
+  bandLayer.style.pointerEvents = 'none';
+  bandLayer.style.zIndex = '0';
+  for(let L=0; L<LAYERS.length; L++){
+    if(layerWidth[L] <= 0) continue;
+    const band = document.createElement('div');
+    band.className = 'layer-band';
+    band.style.left = '8px';
+    band.style.top = (layerY[L] - 22) + 'px';
+    band.style.width = (layerWidth[L] - 16) + 'px';
+    band.style.height = (layerMaxH[L] + 44) + 'px';
+    const lab = document.createElement('div');
+    lab.className = 'layer-label';
+    lab.textContent = LAYERS[L];
+    band.appendChild(lab);
+    bandLayer.appendChild(band);
+  }
+  world.insertBefore(bandLayer, world.firstChild);
+}
+
+/* ════════════════════════════════════════════════
+   5. UMLLayoutConnector（从效果卡复刻）
+   ════════════════════════════════════════════════ */
+class UMLLayoutConnector {
+  static getRect(el, container){
+    const r = el.getBoundingClientRect();
+    const c = container.getBoundingClientRect();
+    const x = r.left - c.left, y = r.top - c.top;
+    const w = r.width, h = r.height;
+    return { x, y, w, h, right:x+w, bottom:y+h, cx:x+w/2, cy:y+h/2 };
+  }
+  static getTypeRefRightMid(el, container){
+    const r = this.getRect(el, container);
+    return { x:r.right, y:r.cy };
+  }
+  static getClassNameRegionPoints(nodeEl, container){
+    const nameEl = nodeEl.querySelector('.un-name');
+    if(!nameEl) return null;
+    const r = this.getRect(nameEl, container);
+    return {
+      top:{x:r.cx,y:r.y}, bottom:{x:r.cx,y:r.bottom},
+      left:{x:r.x,y:r.cy}, right:{x:r.right,y:r.cy},
+      tl:{x:r.x,y:r.y}, tr:{x:r.right,y:r.y},
+      bl:{x:r.x,y:r.bottom}, br:{x:r.right,y:r.bottom},
+      center:{x:r.cx,y:r.cy}
+    };
+  }
+  static getCardBorderPoints(nodeEl, container){
+    const r = this.getRect(nodeEl, container);
+    return {
+      top:{x:r.cx,y:r.y}, bottom:{x:r.cx,y:r.bottom},
+      left:{x:r.x,y:r.cy}, right:{x:r.right,y:r.cy},
+      tl:{x:r.x,y:r.y}, tr:{x:r.right,y:r.y},
+      bl:{x:r.x,y:r.bottom}, br:{x:r.right,y:r.bottom},
+      center:{x:r.cx,y:r.cy}
+    };
+  }
+  static calculateBestConnection(sourcePoints, targetPoints, options={}){
+    const sp = sourcePoints.center || sourcePoints.rightMid || sourcePoints.right || sourcePoints.top;
+    const tp = targetPoints.center || targetPoints.left || targetPoints.top;
+    const dx = tp.x - sp.x, dy = tp.y - sp.y;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    let start, end;
+    if(options.sourceAnchor && sourcePoints[options.sourceAnchor]) start = sourcePoints[options.sourceAnchor];
+    if(options.targetAnchor && targetPoints[options.targetAnchor]) end = targetPoints[options.targetAnchor];
+    if(start && end) return { start, end };
+    if(adx > ady*1.5){
+      if(dx>0){ start = sourcePoints.rightMid||sourcePoints.right||sourcePoints.tr||sourcePoints.br; end = targetPoints.left; }
+      else { start = sourcePoints.left||sourcePoints.tl||sourcePoints.bl; end = targetPoints.right; }
+    } else if(ady > adx*1.5){
+      if(dy>0){ start = sourcePoints.bottom||sourcePoints.bl||sourcePoints.br; end = targetPoints.top; }
+      else { start = sourcePoints.top||sourcePoints.tl||sourcePoints.tr; end = targetPoints.bottom; }
+    } else {
+      if(dx>0 && dy>0){ start = sourcePoints.br||sourcePoints.rightMid||sourcePoints.right||sourcePoints.bottom; end = targetPoints.tl||targetPoints.left||targetPoints.top; }
+      else if(dx>0 && dy<0){ start = sourcePoints.tr||sourcePoints.rightMid||sourcePoints.right||sourcePoints.top; end = targetPoints.bl||targetPoints.left||targetPoints.bottom; }
+      else if(dx<0 && dy>0){ start = sourcePoints.bl||sourcePoints.left||sourcePoints.bottom; end = targetPoints.tr||targetPoints.right||targetPoints.top; }
+      else if(dx<0 && dy<0){ start = sourcePoints.tl||sourcePoints.left||sourcePoints.top; end = targetPoints.br||targetPoints.right||targetPoints.bottom; }
+      else { start = sourcePoints.rightMid||sourcePoints.right||sourcePoints.br||sourcePoints.center; end = targetPoints.left||targetPoints.tl||targetPoints.center; }
+    }
+    if(!start) start = sourcePoints.right||sourcePoints.center||sourcePoints.bottom||sourcePoints.top;
+    if(!end) end = targetPoints.left||targetPoints.center||targetPoints.top||targetPoints.bottom;
+    return { start, end };
+  }
+  static drawLine(svg, p1, p2, options={}){
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+    line.setAttribute('stroke', options.stroke || '#374151');
+    line.setAttribute('stroke-width', options.strokeWidth || '1.4');
+    if(options.markerEnd) line.setAttribute('marker-end', options.markerEnd);
+    if(options.markerStart) line.setAttribute('marker-start', options.markerStart);
+    if(options.dash) line.setAttribute('stroke-dasharray', options.dash);
+    svg.appendChild(line);
+    return line;
+  }
+  static drawLabel(svg, text, x, y, options={}){
+    if(options.bg){
+      const w = text.length*6.5 + 6;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x', x-w/2); rect.setAttribute('y', y-12);
+      rect.setAttribute('width', w); rect.setAttribute('height', 16);
+      rect.setAttribute('fill', options.bg); rect.setAttribute('rx', 3);
+      svg.appendChild(rect);
+    }
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x', x); t.setAttribute('y', y);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-size', '11');
+    t.setAttribute('fill', '#4b5563');
+    t.setAttribute('font-family', 'monospace');
+    t.setAttribute('class','rel-label');
+    t.textContent = text;
+    svg.appendChild(t);
+    return t;
+  }
+}
+
+function lineOptions(type){
+  switch(type){
+    case 'inheritance': return { stroke:'#374151', strokeWidth:'1.4', markerEnd:'url(#m-tri-hollow)' };
+    case 'realization':  return { stroke:'#374151', strokeWidth:'1.4', dash:'6,3', markerEnd:'url(#m-tri-hollow)' };
+    case 'association':  return { stroke:'#374151', strokeWidth:'1.4', markerEnd:'url(#m-arrow-solid)' };
+    case 'aggregation':  return { stroke:'#374151', strokeWidth:'1.4', markerStart:'url(#m-dia-empty)', markerEnd:'url(#m-arrow-solid)' };
+    case 'composition':  return { stroke:'#374151', strokeWidth:'1.4', markerStart:'url(#m-dia-solid)', markerEnd:'url(#m-arrow-solid)' };
+    case 'dependency':   return { stroke:'#374151', strokeWidth:'1.4', dash:'5,3', markerEnd:'url(#m-arrow-solid)' };
+    default:             return { stroke:'#374151', strokeWidth:'1.4', markerEnd:'url(#m-arrow-solid)' };
+  }
+}
+
+let flowOn = true;
+function drawRelationships(){
+  // 清除旧的关系线与标签（保留 defs）
+  [...overlay.querySelectorAll('.rel-line, .rel-flow, .rel-label')].forEach(e => e.remove());
+
+  RELS.forEach((rel, idx) => {
+    const fromCard = cardEls[rel.from];
+    const toCard = cardEls[rel.to];
+    if(!fromCard || !toCard) return;
+
+    const tPts = UMLLayoutConnector.getClassNameRegionPoints(toCard, world);
+    if(!tPts) return;
+
+    let start, end, opts = lineOptions(rel.type);
+
+    if(['association','aggregation','composition','dependency'].includes(rel.type)){
+      let startPt = null;
+      if(rel.fromRef){
+        const key = rel.from + '|' + rel.fromRef;
+        const spanId = firstRef[key];
+        if(spanId){
+          const refEl = document.getElementById(spanId);
+          if(refEl) startPt = UMLLayoutConnector.getTypeRefRightMid(refEl, world);
+        }
+      }
+      if(!startPt){
+        const fPts = UMLLayoutConnector.getClassNameRegionPoints(fromCard, world);
+        startPt = (fPts.right);
+      }
+      const conn = UMLLayoutConnector.calculateBestConnection(
+        { rightMid:startPt, center:startPt }, tPts,
+        { sourceAnchor:'rightMid' }
+      );
+      start = conn.start; end = conn.end;
+    } else {
+      const fPts = UMLLayoutConnector.getClassNameRegionPoints(fromCard, world);
+      const conn = UMLLayoutConnector.calculateBestConnection(fPts, tPts, {});
+      start = conn.start; end = conn.end;
+    }
+
+    const line = UMLLayoutConnector.drawLine(overlay, start, end, opts);
+    line.setAttribute('class','rel-line');
+    line.dataset.rel = idx;
+
+    if(rel.strong && flowOn){
+      const flow = UMLLayoutConnector.drawLine(overlay, start, end, {});
+      flow.setAttribute('class','rel-flow strong');
+    }
+
+    if(rel.label){
+      const mid = { x:(start.x+end.x)/2, y:(start.y+end.y)/2 - 7 };
+      UMLLayoutConnector.drawLabel(overlay, rel.label, mid.x, mid.y, { bg:'#fff' });
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════
+   6. 平移 / 缩放 交互
+   ════════════════════════════════════════════════ */
+let scale = 1, tx = 40, ty = 20;
+function applyCamera(){
+  camera.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+}
+function fitView(){
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const ww = world.offsetWidth, wh = world.offsetHeight;
+  scale = Math.max(0.42, Math.min(vw/(ww+80), vh/(wh+80), 1));
+  tx = (vw - ww*scale)/2; ty = 70;
+  applyCamera();
+}
+
+viewport.addEventListener('mousedown', e => {
+  viewport.classList.add('grabbing');
+  const sx = e.clientX, sy = e.clientY, ox = tx, oy = ty;
+  function move(ev){
+    tx = ox + (ev.clientX - sx);
+    ty = oy + (ev.clientY - sy);
+    applyCamera();
+  }
+  function up(){
+    viewport.classList.remove('grabbing');
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+  }
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+});
+
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  const ns = Math.min(2.2, Math.max(0.25, scale*factor));
+  // 以光标为中心缩放
+  const rect = viewport.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  tx = cx - (cx - tx) * (ns/scale);
+  ty = cy - (cy - ty) * (ns/scale);
+  scale = ns;
+  applyCamera();
+}, { passive:false });
+
+document.getElementById('zoomIn').onclick = () => { scale=Math.min(2.2,scale*1.15); applyCamera(); };
+document.getElementById('zoomOut').onclick = () => { scale=Math.max(0.25,scale*0.87); applyCamera(); };
+document.getElementById('zoomReset').onclick = fitView;
+document.getElementById('toggleFlow').onclick = () => { flowOn = !flowOn; drawRelationships(); };
+
+/* ════════════════════════════════════════════════
+   7. 搜索 / 聚焦
+   ════════════════════════════════════════════════ */
+const searchInput = document.getElementById('searchInput');
+searchInput.addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  const q = searchInput.value.trim().toLowerCase();
+  if(!q) return;
+  const found = CLASSES.find(c => c.name.toLowerCase().includes(q) || c.zh.includes(q));
+  if(!found) { alert('未找到: ' + q); return; }
+  const el = cardEls[found.id];
+  const r = UMLLayoutConnector.getRect(el, world);
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  scale = Math.max(scale, 0.9);
+  tx = vw/2 - (r.cx) * scale;
+  ty = vh/2 - (r.cy) * scale;
+  applyCamera();
+  el.style.transition = 'box-shadow .3s';
+  el.style.boxShadow = '0 0 0 3px #6366f1, 0 0 18px 4px rgba(99,102,241,.4)';
+  setTimeout(()=>{ el.style.boxShadow=''; }, 1600);
+});
+
+// 点击 type-ref：高亮与之相连的关系线
+overlay.addEventListener('click', () => {});
+document.addEventListener('click', e => {
+  const tr = e.target.closest('.type-ref');
+  if(!tr) return;
+  const spanId = tr.id;                 // ref-<fromId>-<Type>-<n>
+  const m = spanId.match(/^ref-(.+?)-\d+$/);
+  if(!m) return;
+  const fromId = m[1];
+  const targetName = tr.textContent.trim();
+  // 找关系：from=fromId 且 to 名为 targetName
+  const rel = RELS.find(r => {
+    const fc = cardEls[r.from] ? classMap[CLASSES.find(c=>c.id===r.from).name] : null;
+    return r.from === fromId && CLASSES.find(c=>c.id===r.to)?.name === targetName;
+  });
+  if(!rel) return;
+  highlightRel(rel);
+});
+function highlightRel(rel){
+  const idx = RELS.indexOf(rel);
+  overlay.querySelectorAll('.rel-line, .rel-flow').forEach(l => {
+    const on = l.dataset.rel == idx;
+    l.style.opacity = on ? '1' : '0.12';
+    l.style.strokeWidth = on ? '2.4' : (l.getAttribute('stroke-width')||'1.4');
+  });
+  setTimeout(() => drawRelationships(), 2200);
+}
+
+/* ════════════════════════════════════════════════
+   8. 启动
+   ════════════════════════════════════════════════ */
+function start(){
+  layoutPass();
+  fitView();
+  // 字体渲染后重算一次
+  setTimeout(() => { layoutPass(); fitView(); }, 120);
+}
+if(document.readyState === 'loading'){
+  window.addEventListener('DOMContentLoaded', start);
+} else { start(); }
+window.addEventListener('resize', () => { /* 保持当前视图，不强制 fit */ });
+</script>
+</body>
+</html>

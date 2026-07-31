@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>类图关系线教学 · 6 种 UML 关系在代码中的体现</title>
+<style>
+  :root{
+    --blue:#185FA5; --bluebg:#E6F1FB;
+    --green:#3B6D11; --greenbg:#EAF3DE;
+    --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --codebg:#f6f8fa;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); line-height:1.7; background:#fbfbfd;
+  }
+  header.top{
+    background:linear-gradient(135deg,#185FA5,#3B6D11); color:#fff;
+    padding:30px 24px; text-align:center;
+  }
+  header.top h1{margin:0 0 8px; font-size:22px; font-weight:600}
+  header.top p{margin:0; opacity:.92; font-size:14px}
+  nav.toc{
+    position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid var(--line);
+    display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; justify-content:center;
+  }
+  nav.toc a{
+    font-size:13px; color:var(--blue); text-decoration:none; padding:4px 10px;
+    border:1px solid var(--line); border-radius:999px; white-space:nowrap;
+  }
+  nav.toc a:hover{background:var(--bluebg)}
+  main{max-width:1080px; margin:0 auto; padding:24px 16px 80px}
+  section.card{
+    background:#fff; border:1px solid var(--line); border-radius:14px;
+    padding:22px 22px 24px; margin:18px 0; box-shadow:0 1px 3px rgba(0,0,0,.04);
+  }
+  section.card h2{margin:0 0 4px; font-size:18px; font-weight:600; color:var(--blue)}
+  .tag{display:inline-block; font-size:12px; color:var(--muted); margin-bottom:14px}
+  .grid{display:grid; grid-template-columns:300px 1fr; gap:22px; align-items:start}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .fig{background:#fafbfc; border:1px solid var(--line); border-radius:10px; padding:10px}
+  .fig svg{width:100%; height:auto; display:block}
+  .explain{font-size:14px}
+  .explain p{margin:0 0 10px}
+  .explain ul{margin:6px 0 10px; padding-left:20px}
+  .explain li{margin:3px 0}
+  .kw{color:var(--blue); font-weight:600}
+  .iface{color:var(--green); font-weight:600}
+  .cm{color:var(--muted); font-style:italic}
+  pre.code{
+    background:var(--codebg); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; overflow:auto; font-size:13px; line-height:1.6;
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  pre.code code{white-space:pre}
+  .how{
+    margin-top:12px; background:#fffbeb; border-left:4px solid #f59e0b;
+    padding:10px 14px; border-radius:0 8px 8px 0; font-size:13.5px;
+  }
+  .how b{color:#92400e}
+  table.cmp{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px}
+  table.cmp th,table.cmp td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  table.cmp th{background:var(--bluebg); color:var(--blue); font-weight:600}
+  table.cmp tr:nth-child(even) td{background:#fafbfc}
+  .totop{
+    position:fixed; right:18px; bottom:18px; background:var(--blue); color:#fff;
+    border:none; border-radius:999px; padding:10px 16px; font-size:13px; cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.2);
+  }
+</style>
+</head>
+<body>
+
+<!-- 全局 marker 定义：4 种端点，被所有关系图复用 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="triHollow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M2 1 L8 5 L2 9 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1 L8 5 L2 9 Z" fill="#374151"/>
+    </marker>
+    <marker id="diaEmpty" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+    </marker>
+    <marker id="diaSolid" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#374151"/>
+    </marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <h1>类图关系线教学 · 6 种 UML 关系在 Java 代码中的体现</h1>
+  <p>每一节 = UML 图示 + 语义讲解 + 代码示例 +「代码里怎么看出来」</p>
+</header>
+
+<nav class="toc">
+  <a href="#gen">1 继承</a>
+  <a href="#real">2 实现</a>
+  <a href="#assoc">3 关联</a>
+  <a href="#agg">4 聚合</a>
+  <a href="#comp">5 组合</a>
+  <a href="#dep">6 依赖</a>
+  <a href="#cmp">速查对比</a>
+</nav>
+
+<main>
+
+<!-- 1 继承 -->
+<section class="card" id="gen">
+  <h2>1. 继承 / 泛化（Generalization）</h2>
+  <div class="tag">is-a 关系 · 子类继承父类的属性与方法</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>继承：父类←空心三角←子类（实线）</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Dog</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="230" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Animal</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" marker-end="url(#triHollow)"/>
+        <text x="150" y="104" text-anchor="middle" font-size="11" fill="var(--muted)">实线 · 头端空心三角 · 子类→父类</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>「是一个」。子类继承父类的非私有属性和方法，并可扩展或重写。</p>
+      <ul>
+        <li>线型：<b>实线</b></li>
+        <li>端点：<b>空心三角 △</b> 钉在父类一端（线头 <code>marker-end</code>）</li>
+        <li>方向：从<b>子类</b>指向<b>父类</b></li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code><span class="cm">// 父类</span>
+public class <span class="kw">Animal</span> {
+    protected String name;
+    public void eat() { System.out.println(name + " is eating"); }
+}
+
+<span class="cm">// 子类：用 extends 继承父类</span>
+public class <span class="kw">Dog</span> <span class="kw">extends</span> Animal {
+    public void bark() { System.out.println("Woof"); }
+}</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>看到 <span class="kw">extends</span> 关键字 —— <code>Dog extends Animal</code> 直接对应「Dog ──▷ Animal（空心三角）」。</div>
+</section>
+
+<!-- 2 实现 -->
+<section class="card" id="real">
+  <h2>2. 实现 /  realization</h2>
+  <div class="tag">类实现接口定义的所有方法</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>实现：接口←空心三角(虚线)←实现类</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Alipay</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--greenbg)" stroke="var(--green)" stroke-width="1.5"/>
+        <text x="230" y="58" text-anchor="middle" font-size="11" fill="var(--green)">&lt;&lt;interface&gt;&gt;</text>
+        <text x="230" y="74" text-anchor="middle" font-size="13" fill="var(--green)">PayMethod</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#triHollow)"/>
+        <text x="150" y="104" text-anchor="middle" font-size="11" fill="var(--muted)">虚线 · 头端空心三角 · 实现类→接口</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>类承诺实现接口里声明的全部抽象方法。</p>
+      <ul>
+        <li>线型：<b>虚线</b>（与继承的实线区分）</li>
+        <li>端点：<b>空心三角 △</b> 钉在接口一端</li>
+        <li>方向：从<b>实现类</b>指向<b>接口</b></li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code><span class="cm">// 接口</span>
+public <span class="iface">interface</span> <span class="kw">PaymentMethod</span> {
+    void pay(double amount);
+}
+
+<span class="cm">// 实现类：用 implements 实现接口</span>
+public class <span class="kw">AlipayPayment</span> <span class="kw">implements</span> PaymentMethod {
+    <span class="annotation">@Override</span>
+    public void pay(double amount) {
+        System.out.println("Alipay paid: " + amount);
+    }
+}</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>看到 <span class="kw">implements</span> 关键字 + <span class="annotation">@Override</span> 注解 —— <code>AlipayPayment implements PaymentMethod</code> 对应「虚线 + 空心三角」。</div>
+</section>
+
+<!-- 3 关联 -->
+<section class="card" id="assoc">
+  <h2>3. 关联（Association）</h2>
+  <div class="tag">对象之间的结构性引用（一个类「知道」另一个类）</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>关联：A——▶B 实线箭头</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Customer</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="230" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Order</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" marker-end="url(#arrowSolid)"/>
+        <text x="150" y="92" text-anchor="middle" font-size="11" fill="var(--muted)">1</text>
+        <text x="150" y="106" text-anchor="middle" font-size="11" fill="var(--muted)">实线 · 头端实心箭头 · 可带多重性</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>一个类的对象与另一个类的对象存在长期、结构性的联系。可标注导航性（单向/双向）和多重性（1 / 0..* / 1..*）。</p>
+      <ul>
+        <li>线型：<b>实线</b></li>
+        <li>端点：<b>实心箭头 ▸</b>（注意：不是空心三角！）</li>
+        <li>可写多重性：如 <code>Customer 1 ── 0..* Order</code></li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code>public class <span class="kw">Customer</span> {
+    <span class="cm">// 把另一个类作为【字段】持有 = 关联</span>
+    private <span class="kw">Order</span> currentOrder;
+    public void place(Order o) { this.currentOrder = o; }
+}
+
+public class <span class="kw">Order</span> { <span class="cm">/* ... */</span> }</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>一个类把另一个类作为<b>成员变量（字段）</b>引用，且通常长期持有。与"依赖"的区别：关联是<b>字段级</b>引用，依赖只是<b>方法参数级</b>临时使用。<br><br><b>实际绘制规则（来自组件效果卡）：</b>关联线起点 = 源类字段内的 <code>.type-ref</code> 框右侧中点（如 <code>Order</code> 的蓝色标签），终点 = 目标类的类名区域左边框中点。详见 <code>UMLLayoutConnector.getTypeRefRightMid()</code>。</div>
+</section>
+
+<!-- 4 聚合 -->
+<section class="card" id="agg">
+  <h2>4. 聚合（Aggregation）</h2>
+  <div class="tag">弱「拥有」关系 · 整体与部分可以独立存在</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>聚合：整体◇——▶部分 空心菱形在整体端</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Department</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="230" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Employee</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" marker-start="url(#diaEmpty)" marker-end="url(#arrowSolid)"/>
+        <text x="150" y="104" text-anchor="middle" font-size="11" fill="var(--muted)">实线 · 尾端空心菱形◇ · 整体→部分</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>整体「拥有」部分，但部分<b>可以脱离整体独立存在</b>（如员工可以调换部门）。</p>
+      <ul>
+        <li>线型：<b>实线</b></li>
+        <li>整体端（线尾 <code>marker-start</code>）：<b>空心菱形 ◇</b></li>
+        <li>部分端（线头）：实心箭头</li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code>public class <span class="kw">Department</span> {
+    <span class="cm">// 聚合：把部分作为字段，但部分由外部传入，可独立存在</span>
+    private List&lt;Employee&gt; members;
+    public void setMembers(List&lt;Employee&gt; m) { this.members = m; }
+}
+
+public class <span class="kw">Employee</span> {
+    <span class="cm">// 即使没有 Department，Employee 也能 new 出来单独存在</span>
+}</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>整体把部分作为字段，但部分<b>通过构造函数/setter 从外部传入</b>，而非在整体内部 new。即「整体不负责部分的出生与死亡」。<br><br><b>实际绘制规则：</b>聚合线起点 = 源类字段内的 type-ref 框右侧中点，菱形 ◇ 在起点端（marker-start），箭头在终点端。</div>
+</section>
+
+<!-- 5 组合 -->
+<section class="card" id="comp">
+  <h2>5. 组合（Composition）</h2>
+  <div class="tag">强「包含」关系 · 部分不能脱离整体独立存在</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>组合：整体◆——▶部分 实心菱形在整体端</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">House</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="230" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">Room</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" marker-start="url(#diaSolid)" marker-end="url(#arrowSolid)"/>
+        <text x="150" y="104" text-anchor="middle" font-size="11" fill="var(--muted)">实线 · 尾端实心菱形◆ · 整体→部分</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>整体<b>包含</b>部分，部分的生命周期绑定整体 —— 整体销毁，部分也随之销毁。</p>
+      <ul>
+        <li>线型：<b>实线</b></li>
+        <li>整体端（线尾）：<b>实心菱形 ◆</b>（与聚合的空心菱形区分！）</li>
+        <li>部分端：实心箭头</li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code>public class <span class="kw">House</span> {
+    <span class="cm">// 组合：部分在整体【内部直接 new】，随 House 一起生死</span>
+    private Room room = <span class="kw">new</span> Room();
+    <span class="cm">// 通常不给 setter 让外部传入 Room</span>
+}
+
+public class <span class="kw">Room</span> { <span class="cm">/* 不能脱离 House 单独存在 */</span> }</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>部分在整体<b>内部直接 <span class="kw">new</span></b>，且不提供外部 setter —— 整体负责部分的「生与死」。这是和聚合最关键的代码区分点。<br><br><b>实际绘制规则：</b>组合线起点 = 源类字段内的 type-ref 框右侧中点，实心菱形 ◆ 在起点端（marker-start），箭头在终点端。</div>
+</section>
+
+<!-- 6 依赖 -->
+<section class="card" id="dep">
+  <h2>6. 依赖（Dependency）</h2>
+  <div class="tag">一个类的变化会影响另一个类（最弱的关系）</div>
+  <div class="grid">
+    <div class="fig">
+      <svg viewBox="0 0 300 120" role="img">
+        <title>依赖：依赖者- - -▶被依赖 虚线箭头</title>
+        <rect x="20" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="70" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">OrderSvc</text>
+        <rect x="180" y="40" width="100" height="42" rx="6" fill="var(--bluebg)" stroke="var(--blue)" stroke-width="1.5"/>
+        <text x="230" y="64" text-anchor="middle" font-size="13" fill="var(--blue)">OrderRepo</text>
+        <line x1="120" y1="61" x2="178" y2="61" stroke="#374151" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowSolid)"/>
+        <text x="150" y="104" text-anchor="middle" font-size="11" fill="var(--muted)">虚线 · 头端实心箭头 · 依赖者→被依赖</text>
+      </svg>
+    </div>
+    <div class="explain">
+      <p><b>语义：</b>一个类用到另一个类（方法参数、局部变量、静态方法调用），但<b>不持有为字段</b>。</p>
+      <ul>
+        <li>线型：<b>虚线</b></li>
+        <li>端点：<b>实心箭头 ▸</b>（和关联同形状，但线型不同）</li>
+        <li>方向：从<b>依赖者</b>指向<b>被依赖者</b></li>
+      </ul>
+    </div>
+  </div>
+  <pre class="code"><code>public class <span class="kw">OrderService</span> {
+    <span class="cm">// 依赖：OrderRepository 仅作为【方法参数】临时使用，不存为字段</span>
+    public void process(<span class="kw">OrderRepository</span> repo) {
+        Order o = repo.findById(1L);
+        <span class="cm">// ...</span>
+    }
+}</code></pre>
+  <div class="how"><b>代码里怎么看出来：</b>一个类在<b>方法签名或方法体里</b>用到另一个类，但<b>不把它声明为成员变量</b>。耦合最弱。<br><br><b>实际绘制规则：</b>依赖线起点 = 方法参数中的 type-ref 框右侧中点，虚线 + 实心箭头。和关联的区别仅在线型（虚线 vs 实线）。</div>
+</section>
+
+<!-- 速查对比 -->
+<section class="card" id="cmp">
+  <h2>速查对比表</h2>
+  <div class="tag">一眼区分 6 种线 · 重点看「代码标志」和「菱形/三角位置」</div>
+  <table class="cmp">
+    <thead>
+      <tr><th>关系</th><th>代码里的标志</th><th>线型</th><th>端点形状 / 位置</th><th>耦合强度</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>继承</td><td><span class="kw">extends</span></td><td>实线</td><td>头端 空心三角△</td><td rowspan="2">类型关系（非耦合）</td></tr>
+      <tr><td>实现</td><td><span class="kw">implements</span> + <span class="annotation">@Override</span></td><td>虚线</td><td>头端 空心三角△</td></tr>
+      <tr><td>关联</td><td>另一个类作为<b>字段</b></td><td>实线</td><td>头端 实心箭头▸</td><td>中</td></tr>
+      <tr><td>聚合</td><td>字段 + <b>外部传入</b>（setter/构造）</td><td>实线</td><td>尾端 空心菱形◇ + 头端箭头</td><td>较强</td></tr>
+      <tr><td>组合</td><td>字段 + <b>内部 new</b></td><td>实线</td><td>尾端 实心菱形◆ + 头端箭头</td><td>最强</td></tr>
+      <tr><td>依赖</td><td>另一个类仅作<b>方法参数/局部变量</b></td><td>虚线</td><td>头端 实心箭头▸</td><td>最弱</td></tr>
+    </tbody>
+  </table>
+  <div class="how" style="margin-top:14px">
+    <b>最容易混的两个坑：</b>
+    <br>① <b>菱形 vs 三角</b>：菱形（聚合/组合）永远钉在<b>整体端（线尾）</b>；三角（继承/实现）永远钉在<b>父类/接口端（线头）</b>。两者用错端 → 你之前看到的「菱形变三角」。
+    <br>② <b>关联 vs 依赖</b>：箭头形状一样（实心），区别只在<b>线型</b> —— 关联是实线、依赖是虚线；代码里区别在「字段」还是「方法参数」。
+  </div>
+</section>
+
+</main>
+
+<button class="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ 回到顶部</button>
+
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML 类图配色规范</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background:#f8f9fa; color:#1f2937; line-height:1.6; padding:24px 16px; }
+
+  .card {
+    max-width:720px; margin:0 auto;
+    background:#fff; border-radius:12px;
+    box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+    overflow:hidden;
+  }
+  .card-header {
+    padding:20px 24px 16px;
+    border-bottom:1px solid #e5e7eb;
+  }
+  .card-header h1 { font-size:22px; font-weight:700; color:#111827; }
+  .card-header .subtitle { font-size:13px; color:#6b7280; margin-top:4px; }
+  .card-body { padding:8px 24px 24px; }
+
+  /* 每一行的布局 */
+  .type-row {
+    display:flex; align-items:center; gap:20px;
+    padding:14px 0; border-bottom:1px solid #f3f4f6;
+  }
+  .type-row:last-child { border-bottom:none; }
+
+  /* 左侧示例节点 */
+  .sample-node {
+    flex-shrink:0; width:160px; height:64px;
+    border-radius:8px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    cursor:default; transition:transform .15s, box-shadow .15s;
+  }
+  .sample-node:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,.12); }
+  .sample-node .en { font-weight:700; font-size:14px; letter-spacing:.3px; }
+  .sample-node .cn { font-size:12px; opacity:.78; margin-top:2px; }
+
+  /* 右侧说明 */
+  .type-desc { flex:1; min-width:0; }
+  .type-desc .name { font-weight:600; font-size:15px; color:#111827; }
+  .type-desc .detail { font-size:13px; color:#6b7280; margin-top:2px; font-family:"SF Mono","Cascadia Code","Consolas",monospace; }
+  .type-desc .note { font-size:12px; color:#9ca3af; margin-top:2px; }
+
+  /* ── 7 种类型的颜色定义 ── */
+  /* Class – 类 */
+  .t-class     { border:2.5px solid #1e40af; background:#eff6ff; }
+  .t-class .en, .t-class .cn { color:#1e40af; }
+
+  /* Interface – 接口 */
+  .t-interface { border:2.5px solid #16a34a; background:#f0fdf4; }
+  .t-interface .en, .t-interface .cn { color:#16a34a; }
+
+  /* Abstract – 抽象类 */
+  .t-abstract  { border:2.5px solid #60a5fa; background:#eff6ff; }
+  .t-abstract .en, .t-abstract .cn { color:#2563eb; }
+
+  /* Enum – 枚举 */
+  .t-enum      { border:2.5px solid #7c3aed; background:#f5f3ff; }
+  .t-enum .en, .t-enum .cn { color:#7c3aed; }
+
+  /* Annotation – 注解 */
+  .t-annot     { border:2.5px solid #f59e0b; background:#fffbeb; }
+  .t-annot .en, .t-annot .cn { color:#d97706; }
+
+  /* Exception – 异常 */
+  .t-except    { border:2.5px solid #dc2626; background:#fef2f2; }
+  .t-except .en, .t-except .cn { color:#dc2626; }
+
+  /* Core – 核心类叠加效果 */
+  .t-core {
+    position:relative;
+    border:2.5px solid #1e40af; background:#eff6ff;
+    box-shadow:
+      0 0 0 3px rgba(245,158,11,.35),
+      0 0 12px 2px rgba(245,158,11,.18);
+  }
+  .t-core .en, .t-core .cn { color:#b45309; } /* 琥珀色文字突出核心 */
+
+  /* 底部提示条 */
+  .tip-bar {
+    margin-top:16px; padding:12px 16px;
+    background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
+    font-size:13px; color:#92400e; line-height:1.55;
+  }
+  .tip-bar strong { color:#b45309; }
+
+  /* 可复用的 CSS 变量块（供 JS / skill 直接读取） */
+  .css-vars {
+    margin-top:20px; padding:16px; background:#f9fafb; border:1px dashed #d1d5db;
+    border-radius:8px; font-size:12px; line-height:1.85;
+    font-family:"SF Mono","Cascadia Code","Consolas",monospace;
+    white-space:pre; overflow-x:auto; color:#374151;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <h1>🎨 UML 类图配色规范</h1>
+    <p class="subtitle">类型维度 = 边框色 + 浅填充色 &nbsp;·&nbsp; 核心类 = 琥珀外框叠加，不替换类型底色</p>
+  </div>
+  <div class="card-body">
+
+    <!-- Class -->
+    <div class="type-row">
+      <div class="sample-node t-class">
+        <span class="en">Class</span>
+        <span class="cn">类</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">类 Class</div>
+        <div class="detail">边框 <strong>#1e40af</strong> · 填充 <strong>#eff6ff</strong></div>
+        <div class="note">默认实体类、具体实现类</div>
+      </div>
+    </div>
+
+    <!-- Interface -->
+    <div class="type-row">
+      <div class="sample-node t-interface">
+        <span class="en">«interface»</span>
+        <span class="cn">接口</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">接口 Interface</div>
+        <div class="detail">边框 <strong>#16a34a</strong> · 填充 <strong>#f0fdf4</strong></div>
+        <div class="note">契约、抽象能力边界</div>
+      </div>
+    </div>
+
+    <!-- Abstract -->
+    <div class="type-row">
+      <div class="sample-node t-abstract">
+        <span class="en" style="font-style:italic;">Abstract</span>
+        <span class="cn">抽象类</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">抽象类 Abstract Class</div>
+        <div class="detail">边框 <strong>#60a5fa</strong> · 填充 <strong>#eff6ff</strong></div>
+        <div class="note">部分实现 + 子类共享骨架；类名斜体</div>
+      </div>
+    </div>
+
+    <!-- Enum -->
+    <div class="type-row">
+      <div class="sample-node t-enum">
+        <span class="en">«enum»</span>
+        <span class="cn">枚举</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">枚举 Enum</div>
+        <div class="detail">边框 <strong>#7c3aed</strong> · 填充 <strong>#f5f3ff</strong></div>
+        <div class="note">有限值集合（状态/类型常量）</div>
+      </div>
+    </div>
+
+    <!-- Annotation -->
+    <div class="type-row">
+      <div class="sample-node t-annot">
+        <span class="en">@Annotation</span>
+        <span class="cn">注解</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">注解 Annotation</div>
+        <div class="detail">边框 <strong>#f59e0b</strong> · 填充 <strong>#fffbeb</strong></div>
+        <div class="note">元数据标记（@Tool / @Component …）</div>
+      </div>
+    </div>
+
+    <!-- Exception -->
+    <div class="type-row">
+      <div class="sample-node t-except">
+        <span class="en">Exception</span>
+        <span class="cn">异常</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">异常 Exception</div>
+        <div class="detail">边框 <strong>#dc2626</strong> · 填充 <strong>#fef2f2</strong></div>
+        <div class="note">错误路径、异常分支</div>
+      </div>
+    </div>
+
+    <!-- Core (叠加) -->
+    <div class="type-row" style="border-bottom:none;">
+      <div class="sample-node t-core">
+        <span class="en">Core ★</span>
+        <span class="cn">核心类</span>
+      </div>
+      <div class="type-desc">
+        <div class="name">核心类 Core（叠加层）</div>
+        <div class="detail">琥珀发光外框 <strong>#f59e0b</strong> · 叠加在任意类型之上</div>
+        <div class="note">不替换类型底色；用 <code>box-shadow</code> 实现双层视觉</div>
+      </div>
+    </div>
+
+    <!-- 提示 -->
+    <div class="tip-bar">
+      💡 <strong>两维度独立叠加：</strong>"它是什么类型"看边框+填充色；"它是不是核心"看琥珀发光外框。<br>
+      一个节点可以同时表达「它是接口（绿）」+「它是核心（琥珀发光）」两个信息。
+    </div>
+
+    <!-- CSS 变量参考（skill 可直接复制使用） -->
+    <div class="css-vars">/* ═══ UML 类型配色 — CSS 变量 / 直接值对照表 ═══ */
+
+/* ──── 类型维度 ──── */
+:root {
+  --uml-class-border:   #1e40af;  --uml-class-bg:   #eff6ff;   /* 类 */
+  --uml-iface-border:   #16a34a;  --uml-iface-bg:   #f0fdf4;   /* 接口 */
+  --uml-abs-border:     #60a5fa;  --uml-abs-bg:     #eff6ff;   /* 抽象类 */
+  --uml-enum-border:    #7c3aed;  --uml-enum-bg:    #f5f3ff;   /* 枚举 */
+  --uml-annot-border:   #f59e0b;  --uml-annot-bg:   #fffbeb;   /* 注解 */
+  --uml-except-border:  #dc2626;  --uml-except-bg:  #fef2f2;   /* 异常 */
+}
+
+/* ──── 核心叠加层 ──── */
+.cls-core {
+  box-shadow:
+    0 0 0 3px  rgba(245,158,11,.35),
+    0 0 12px 2px rgba(245,158,11,.18);
+}
+.cls-core .cls-name { color: #b45309; }</div>
+
+  </div>
+</div>
+
+</body>
+</html>

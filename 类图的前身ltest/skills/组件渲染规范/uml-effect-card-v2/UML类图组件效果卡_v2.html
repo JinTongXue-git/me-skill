@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML 类图组件效果卡 v2 — 数据驱动 × 样式规范 × 动态渲染</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   全局重置与排版
+   ═══════════════════════════════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #eef1f5; color: #1f2937; line-height: 1.6;
+  padding: 24px 16px 40px;
+}
+.page-title {
+  font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 4px;
+}
+.page-subtitle {
+  font-size: 13px; color: #6b7280; text-align: center; margin-bottom: 20px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   主布局：左列卡片 + 右列（规范 + 代码）
+   ═══════════════════════════════════════════════════════════════════════════ */
+.main-layout {
+  display: flex; gap: 20px; max-width: 1200px; margin: 0 auto;
+  align-items: flex-start;
+}
+
+/* 左列：卡片列表 */
+.left-column {
+  flex: 0 0 260px; display: flex; flex-direction: column; gap: 14px;
+}
+.section-label {
+  font-size: 15px; font-weight: 700; color: #374151;
+  padding: 4px 0; border-bottom: 2px solid #3b82f6; margin-bottom: 4px;
+}
+
+/* 右列：规范 + 代码 */
+.right-column {
+  flex: 1; display: flex; flex-direction: column; gap: 16px;
+  min-width: 0;
+}
+
+/* 右上：样式规范面板 */
+.spec-panel {
+  background: #fff; border-radius: 8px; border: 1px solid #e5e7eb;
+  padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.spec-panel h3 {
+  font-size: 15px; font-weight: 700; color: #1f2937; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.spec-table {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+}
+.spec-table th {
+  background: #f9fafb; color: #374151; font-weight: 600;
+  padding: 7px 8px; text-align: left; border-bottom: 1px solid #e5e7eb;
+  border-top: 1px solid #e5e7eb; white-space: nowrap;
+}
+.spec-table td {
+  padding: 6px 8px; border-bottom: 1px solid #f3f4f6;
+  color: #4b5563; vertical-align: middle;
+}
+.spec-table tr:hover td { background: #f9fafb; }
+.type-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 99px;
+  font-weight: 600; font-size: 11px; white-space: nowrap;
+}
+.color-dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+  margin-right: 4px; vertical-align: middle; border: 1px solid rgba(0,0,0,.08);
+}
+
+/* 右下：代码块面板 */
+.code-panel {
+  background: #1e1e1e; border-radius: 8px; border: 1px solid #333;
+  padding: 16px 18px; color: #d4d4d4; font-family: 'Consolas', 'Monaco', 'SF Mono', monospace;
+  font-size: 12px; line-height: 1.7; overflow-x: auto;
+}
+.code-panel h3 {
+  font-size: 14px; font-weight: 700; color: #e5e7eb; margin-bottom: 12px;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.code-panel pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.code-panel .comment { color: #6a9955; }
+.code-panel .keyword { color: #569cd6; }
+.code-panel .string  { color: #ce9178; }
+.code-panel .number  { color: #b5cea8; }
+.code-panel .key     { color: #9cdcfe; }
+.code-panel .func    { color: #dcdcaa; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UML 类节点组件（核心渲染样式）
+   所有样式值均由数据对象驱动，此处为默认骨架，具体值由 JS 注入
+   ═══════════════════════════════════════════════════════════════════════════ */
+.uml-node {
+  display: flex; flex-direction: column;
+  border-radius: 5px; overflow: hidden;
+  background: #fff; min-width: 170px;
+  transition: box-shadow .15s; position: relative;
+}
+.uml-node:hover { box-shadow: 0 4px 16px rgba(0,0,0,.10); }
+
+/* 核心类叠加：琥珀发光 */
+.uml-node.is-core {
+  box-shadow: 0 0 0 3px rgba(245,158,11,.35), 0 0 14px 3px rgba(245,158,11,.18);
+}
+
+/* 名称栏 */
+.un-name {
+  text-align: center; position: relative;
+}
+.un-stereotype {
+  letter-spacing: .5px; white-space: nowrap;
+}
+.un-classname {
+  white-space: nowrap; margin-top: 1px;
+}
+.un-desc {
+  margin-top: 1px; white-space: nowrap;
+}
+
+/* 分隔线 */
+.un-separator {
+  height: 0; margin: 0; flex-shrink: 0;
+}
+
+/* 内容区（属性/方法/描述） */
+.un-section {
+  position: relative; flex-shrink: 0;
+}
+.un-section-empty {
+  flex-shrink: 0;
+}
+
+/* 内容行 */
+.un-attr-line, .un-method-line {
+  white-space: nowrap; font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* 空区域提示 */
+.un-empty-hint {
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* 描述文字 */
+.un-desc-text {
+  white-space: nowrap;
+}
+
+/* 类型引用框 */
+.type-ref {
+  display: inline-block; white-space: nowrap;
+  vertical-align: baseline; cursor: default;
+}
+
+/* 类型引用颜色映射（动态覆盖） */
+.tr-class      { border-color: #1e40af; color: #1e40af; background: #eff6ff; }
+.tr-interface  { border-color: #16a34a; color: #16a34a; background: #f0fdf4; }
+.tr-abstract   { border-color: #60a5fa; color: #2563eb; background: #eff6ff; }
+.tr-enum       { border-color: #7c3aed; color: #7c3aed; background: #f5f3ff; }
+.tr-annotation { border-color: #f59e0b; color: #d97706; background: #fffbeb; }
+.tr-exception  { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+
+/* 卡片类型指示标签（卡片下方） */
+.card-tag {
+  font-size: 11px; color: #6b7280; text-align: center;
+  margin-top: 4px; line-height: 1.45;
+}
+
+/* 响应式 */
+@media (max-width: 900px) {
+  .main-layout { flex-direction: column; }
+  .left-column { flex: 1; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .right-column { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<h1 class="page-title">🧩 UML 类图组件效果卡 v2</h1>
+<p class="page-subtitle">数据驱动 × 样式规范 × 动态渲染 — 7 种类型完整字段定义</p>
+
+<div class="main-layout">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       左列：7 种类型卡片（由 JS 动态渲染）
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="left-column" id="card-container">
+    <div class="section-label">一、7 种类型 — 完整展开状态</div>
+    <!-- 卡片由 JS 注入 -->
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       右列：样式规范 + 代码块
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="right-column">
+
+    <!-- 右上：样式约束规范 -->
+    <div class="spec-panel">
+      <h3>📋 样式约束规范 — 7 种类型对比</h3>
+      <table class="spec-table" id="spec-table">
+        <thead>
+          <tr>
+            <th>类型</th>
+            <th>边框</th>
+            <th>边框宽</th>
+            <th>类名</th>
+            <th>加粗</th>
+            <th>斜体</th>
+            <th>名称栏背景</th>
+            <th>栏底分隔线</th>
+            <th>属性字体</th>
+            <th>属性行高</th>
+            <th>方法字体</th>
+            <th>方法行高</th>
+            <th>描述字体</th>
+            <th>描述行高</th>
+            <th>空区最小高</th>
+          </tr>
+        </thead>
+        <tbody id="spec-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- 右下：代码块 — 数据对象 + 渲染模板 -->
+    <div class="code-panel">
+      <h3>💻 代码块 — 数据定义 + 渲染模板</h3>
+<pre><span class="comment">// ====== 数据驱动渲染模板（通用）======</span>
+<span class="comment">// 每个卡片由 UML_CLASS_INSTANCES[n] 对象驱动渲染</span>
+<span class="comment">// 不预设 width/height，由内容动态撑开</span>
+
+<span class="keyword">function</span> <span class="func">renderCard</span>(data) {
+  <span class="comment">// 1. 创建卡片容器</span>
+  <span class="keyword">const</span> node = document.createElement(<span class="string">'div'</span>);
+  node.className = <span class="string">`uml-node t-${data.type}`</span> + (data.isCore ? <span class="string">' is-core'</span> : <span class="string">''</span>);
+  <span class="keyword">const</span> s = data.style;
+
+  <span class="comment">// 2. 应用卡片外框样式</span>
+  node.style.minWidth = s.card.minWidth + <span class="string">'px'</span>;
+  node.style.borderColor = s.card.borderColor;
+  node.style.borderWidth = s.card.borderWidth + <span class="string">'px'</span>;
+  node.style.borderStyle = s.card.borderStyle;
+  node.style.borderRadius = s.card.borderRadius + <span class="string">'px'</span>;
+  node.style.backgroundColor = s.card.bgColor;
+
+  <span class="comment">// 3. 渲染名称栏</span>
+  <span class="keyword">const</span> nameBar = document.createElement(<span class="string">'div'</span>);
+  nameBar.className = <span class="string">'un-name'</span>;
+  nameBar.style.backgroundColor = s.nameBar.bgColor;
+  nameBar.style.borderBottom = <span class="string">`${s.nameBar.borderBottomWidth}px solid ${s.nameBar.borderBottomColor}`</span>;
+  nameBar.style.padding = s.nameBar.padding;
+
+  <span class="comment">// 3.1 构造型标签（如有）</span>
+  <span class="keyword">if</span> (data.stereotype) {
+    <span class="keyword">const</span> st = document.createElement(<span class="string">'div'</span>);
+    st.className = <span class="string">'un-stereotype'</span>;
+    st.textContent = data.stereotype;
+    st.style.fontSize = s.stereotypeFont.size + <span class="string">'px'</span>;
+    st.style.fontWeight = s.stereotypeFont.weight;
+    st.style.color = s.stereotypeFont.color;
+    st.style.lineHeight = s.stereotypeFont.lineHeight;
+    st.style.letterSpacing = s.stereotypeFont.letterSpacing + <span class="string">'px'</span>;
+    nameBar.appendChild(st);
+  }
+
+  <span class="comment">// 3.2 类名</span>
+  <span class="keyword">const</span> cn = document.createElement(<span class="string">'div'</span>);
+  cn.className = <span class="string">'un-classname'</span>;
+  cn.textContent = data.name + (data.isCore ? <span class="string">' ★'</span> : <span class="string">''</span>);
+  cn.style.fontSize = s.nameFont.size + <span class="string">'px'</span>;
+  cn.style.fontWeight = s.nameFont.weight;
+  cn.style.color = data.isCore ? s.coreOverlay.nameColorOverride : s.nameFont.color;
+  cn.style.lineHeight = s.nameFont.lineHeight;
+  cn.style.fontStyle = s.nameFont.isItalic ? <span class="string">'italic'</span> : <span class="string">'normal'</span>;
+  nameBar.appendChild(cn);
+
+  <span class="comment">// 3.3 中文名</span>
+  <span class="keyword">if</span> (data.cnName) {
+    <span class="keyword">const</span> cnd = document.createElement(<span class="string">'div'</span>);
+    cnd.className = <span class="string">'un-desc'</span>;
+    cnd.textContent = data.cnName;
+    cnd.style.fontSize = s.cnNameFont.size + <span class="string">'px'</span>;
+    cnd.style.fontWeight = s.cnNameFont.weight;
+    cnd.style.color = s.cnNameFont.color;
+    cnd.style.lineHeight = s.cnNameFont.lineHeight;
+    nameBar.appendChild(cnd);
+  }
+  node.appendChild(nameBar);
+
+  <span class="comment">// 4. 渲染属性区</span>
+  node.appendChild(createSeparator(s));
+  <span class="keyword">const</span> attrSection = document.createElement(<span class="string">'div'</span>);
+  attrSection.className = data.attributes.length === 0 ? <span class="string">'un-section un-section-empty'</span> : <span class="string">'un-section'</span>;
+  <span class="keyword">if</span> (data.attributes.length === 0) {
+    attrSection.style.minHeight = s.emptyMinHeight + <span class="string">'px'</span>;
+    <span class="keyword">if</span> (data.emptyHints.attributes) {
+      <span class="keyword">const</span> hint = document.createElement(<span class="string">'div'</span>);
+      hint.className = <span class="string">'un-empty-hint'</span>;
+      hint.textContent = data.emptyHints.attributes;
+      hint.style.fontSize = s.emptyHintFont.size + <span class="string">'px'</span>;
+      hint.style.color = s.emptyHintFont.color;
+      hint.style.lineHeight = s.emptyHintFont.lineHeight;
+      hint.style.padding = s.contentPadding;
+      attrSection.appendChild(hint);
+    }
+  } <span class="keyword">else</span> {
+    attrSection.style.padding = s.contentPadding;
+    data.attributes.forEach(attr => {
+      <span class="keyword">const</span> line = document.createElement(<span class="string">'div'</span>);
+      line.className = <span class="string">'un-attr-line'</span>;
+      line.style.fontSize = s.attrFont.size + <span class="string">'px'</span>;
+      line.style.fontWeight = s.attrFont.weight;
+      line.style.color = s.attrFont.color;
+      line.style.lineHeight = s.attrFont.lineHeight;
+      line.style.fontFamily = s.attrFont.fontFamily;
+      <span class="keyword">if</span> (attr.visibility) line.appendChild(document.createTextNode(attr.visibility + <span class="string">' '</span>));
+      line.appendChild(document.createTextNode(attr.text));
+      <span class="keyword">if</span> (attr.typeRef) {
+        <span class="keyword">const</span> ref = document.createElement(<span class="string">'span'</span>);
+        ref.className = <span class="string">'type-ref'</span>;
+        ref.textContent = attr.typeRef.name;
+        ref.style.fontSize = s.typeRef.fontSize + <span class="string">'px'</span>;
+        ref.style.fontWeight = s.typeRef.fontWeight;
+        ref.style.borderRadius = s.typeRef.borderRadius + <span class="string">'px'</span>;
+        ref.style.padding = s.typeRef.padding;
+        ref.style.borderWidth = s.typeRef.borderWidth + <span class="string">'px'</span>;
+        ref.style.borderStyle = <span class="string">'solid'</span>;
+        <span class="keyword">const</span> tc = TYPE_REF_COLORS[attr.typeRef.type];
+        ref.style.borderColor = tc ? tc.borderColor : s.typeRef.borderColor;
+        ref.style.backgroundColor = tc ? tc.bgColor : s.typeRef.bgColor;
+        ref.style.color = tc ? tc.textColor : s.typeRef.textColor;
+        line.appendChild(ref);
+      }
+      attrSection.appendChild(line);
+    });
+  }
+  node.appendChild(attrSection);
+
+  <span class="comment">// 5. 渲染方法区（与属性区逻辑一致）</span>
+  node.appendChild(createSeparator(s));
+  <span class="comment">// ... 省略，与属性区模式相同 ...</span>
+
+  <span class="comment">// 6. 渲染描述区</span>
+  node.appendChild(createSeparator(s));
+  <span class="comment">// ... 省略 ...</span>
+
+  <span class="keyword">return</span> node;
+}
+
+<span class="keyword">function</span> <span class="func">createSeparator</span>(s) {
+  <span class="keyword">const</span> sep = document.createElement(<span class="string">'div'</span>);
+  sep.className = <span class="string">'un-separator'</span>;
+  sep.style.borderTop = <span class="string">`${s.separator.width}px solid ${s.separator.color}`</span>;
+  <span class="keyword">return</span> sep;
+}
+</pre>
+    </div>
+
+  </div>
+</div>
+
+<!-- 数据内联（确保本地 file:// 协议下也能正常加载） -->
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// UML 类图卡片数据实例（7 种类型）
+// 每个实例严格遵循 uml-data-schema.js 的字段规范
+// 所有字段均已填写，不需要的字段用空值填充，绝不省略字段
+// ═══════════════════════════════════════════════════════════════════════════
+
+const UML_CLASS_INSTANCES = [
+
+  // 1. Class — 普通类
+  {
+    id: "cls-customer", type: "class", name: "Customer", cnName: "客户", stereotype: "", description: "聚合根实体", isCore: false,
+    attributes: [
+      { visibility: "-", text: "id : Long", typeRef: null },
+      { visibility: "-", text: "name : String", typeRef: null },
+      { visibility: "-", text: "currentOrder : ", typeRef: { name: "Order", type: "class" } }
+    ],
+    methods: [
+      { visibility: "+", text: "placeOrder()", isAbstract: false },
+      { visibility: "+", text: "getName() : String", isAbstract: false }
+    ],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#1e40af", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#eff6ff", borderBottomColor: "#93c5fd", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#1e40af", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#1e40af", bgColor: "#eff6ff", textColor: "#1e40af", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 2. Interface — 接口
+  {
+    id: "cls-chatclient", type: "interface", name: "ChatClient", cnName: "聊天客户端（主接口）", stereotype: "«interface»", description: "Spring AI 2.0 主 API 入口", isCore: false,
+    attributes: [],
+    methods: [
+      { visibility: "+", text: "prompt() : RequestSpec", isAbstract: false },
+      { visibility: "+", text: "call() : ResponseSpec", isAbstract: false },
+      { visibility: "+", text: "stream() : StreamSpec", isAbstract: false }
+    ],
+    emptyHints: { attributes: "— 接口无字段 —", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#16a34a", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#f0fdf4", borderBottomColor: "#86efac", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#16a34a", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#16a34a", bgColor: "#f0fdf4", textColor: "#16a34a", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 3. Abstract — 抽象类
+  {
+    id: "cls-abstract-advisor", type: "abstract", name: "AbstractAdvisor", cnName: "抽象顾问基类", stereotype: "", description: "Advisor 链元素基类", isCore: false,
+    attributes: [
+      { visibility: "#", text: "order : int", typeRef: null },
+      { visibility: "#", text: "name : String", typeRef: null }
+    ],
+    methods: [
+      { visibility: "#", text: "getOrder() : int", isAbstract: false },
+      { visibility: "#", text: "adviseCall(...)", isAbstract: true }
+    ],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#60a5fa", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#eff6ff", borderBottomColor: "#93c5fd", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#2563eb", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: true },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: true },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#60a5fa", bgColor: "#eff6ff", textColor: "#2563eb", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 4. Enum — 枚举
+  {
+    id: "cls-order-status", type: "enum", name: "OrderStatus", cnName: "订单状态", stereotype: "«enum»", description: "有限状态值集合", isCore: false,
+    attributes: [
+      { visibility: "", text: "PENDING", typeRef: null },
+      { visibility: "", text: "PAID", typeRef: null },
+      { visibility: "", text: "SHIPPED", typeRef: null },
+      { visibility: "", text: "COMPLETED", typeRef: null }
+    ],
+    methods: [
+      { visibility: "+", text: "next() : OrderStatus", isAbstract: false }
+    ],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#7c3aed", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#f5f3ff", borderBottomColor: "#c4b5fd", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#7c3aed", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#7c3aed", bgColor: "#f5f3ff", textColor: "#7c3aed", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 5. Annotation — 注解
+  {
+    id: "cls-tool-annot", type: "annotation", name: "@Tool", cnName: "工具注解", stereotype: "@Annotation", description: "标记方法为可调用工具", isCore: false,
+    attributes: [
+      { visibility: "", text: "String description()", typeRef: null },
+      { visibility: "", text: 'String name() default ""', typeRef: null }
+    ],
+    methods: [],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#f59e0b", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#fffbeb", borderBottomColor: "#fde68a", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#d97706", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#f59e0b", bgColor: "#fffbeb", textColor: "#d97706", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 6. Exception — 异常
+  {
+    id: "cls-tool-exception", type: "exception", name: "ToolException", cnName: "工具调用异常", stereotype: "", description: "工具执行失败时抛出", isCore: false,
+    attributes: [
+      { visibility: "-", text: "toolName : String", typeRef: null }
+    ],
+    methods: [
+      { visibility: "+", text: "getMessage() : String", isAbstract: false }
+    ],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#dc2626", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#fef2f2", borderBottomColor: "#fecaca", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#dc2626", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#dc2626", bgColor: "#fef2f2", textColor: "#dc2626", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  },
+
+  // 7. Core — 核心类（叠加在 Class 上，不替换类型底色）
+  {
+    id: "cls-chatmodel", type: "core", name: "ChatModel", cnName: "底层模型接口", stereotype: "", description: "核心抽象 — LLM 调用入口", isCore: true,
+    attributes: [
+      { visibility: "#", text: "options : ChatOptions", typeRef: null }
+    ],
+    methods: [
+      { visibility: "+", text: "call() : ChatResponse", isAbstract: false },
+      { visibility: "+", text: "stream() : Flux<ChatResponse>", isAbstract: false }
+    ],
+    emptyHints: { attributes: "", methods: "", description: "" },
+    style: {
+      card: { minWidth: 170, borderColor: "#1e40af", borderWidth: 2, borderStyle: "solid", borderRadius: 5, bgColor: "#ffffff" },
+      nameBar: { bgColor: "#eff6ff", borderBottomColor: "#93c5fd", borderBottomWidth: 1, padding: "7px 10px 5px" },
+      stereotypeFont: { size: 10, weight: "400", color: "#999999", lineHeight: 1.3, letterSpacing: 0.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      nameFont: { size: 15, weight: "bold", color: "#1e40af", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif", isItalic: false },
+      cnNameFont: { size: 15, weight: "400", color: "#374151", lineHeight: 1.35, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      attrFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      methodFont: { size: 12.5, weight: "400", color: "#374151", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace", isItalic: false },
+      descFont: { size: 13, weight: "400", color: "#6b7280", lineHeight: 1.5, fontFamily: "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      emptyHintFont: { size: 12.5, weight: "400", color: "#9ca3ab", lineHeight: 1.75, fontFamily: "'SF Mono', 'Cascadia Code', 'Consolas', monospace" },
+      separator: { color: "#d1d5db", width: 1 }, emptyMinHeight: 10, contentPadding: "5px 9px",
+      typeRef: { borderColor: "#1e40af", bgColor: "#eff6ff", textColor: "#1e40af", fontSize: 11.5, fontWeight: "600", borderRadius: 3, padding: "0 4px", borderWidth: 1.2 },
+      coreOverlay: { glowColor: "rgba(245,158,11,.35)", glowSpread: 3, glowBlur: 14, nameColorOverride: "#b45309" }
+    }
+  }
+];
+
+const TYPE_REF_COLORS = {
+  class:      { borderColor: "#1e40af", bgColor: "#eff6ff", textColor: "#1e40af" },
+  interface:  { borderColor: "#16a34a", bgColor: "#f0fdf4", textColor: "#16a34a" },
+  abstract:   { borderColor: "#60a5fa", bgColor: "#eff6ff", textColor: "#2563eb" },
+  enum:       { borderColor: "#7c3aed", bgColor: "#f5f3ff", textColor: "#7c3aed" },
+  annotation: { borderColor: "#f59e0b", bgColor: "#fffbeb", textColor: "#d97706" },
+  exception:  { borderColor: "#dc2626", bgColor: "#fef2f2", textColor: "#dc2626" }
+};
+
+function calcRegionHeight(itemCount, lineHeight, fontSize, paddingTopBottom, emptyMinHeight) {
+  if (itemCount === 0) return emptyMinHeight;
+  const linePx = fontSize * lineHeight;
+  const padding = paddingTopBottom * 2;
+  return itemCount * linePx + padding;
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// 动态渲染逻辑
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * 渲染单个卡片
+ * 所有样式值均从数据对象读取，确保 1:1 映射
+ */
+function renderCard(data) {
+  const s = data.style;
+
+  // 1. 卡片容器
+  const node = document.createElement('div');
+  node.className = 'uml-node' + (data.isCore ? ' is-core' : '');
+  node.style.minWidth = s.card.minWidth + 'px';
+  node.style.border = `${s.card.borderWidth}px ${s.card.borderStyle} ${s.card.borderColor}`;
+  node.style.borderRadius = s.card.borderRadius + 'px';
+  node.style.backgroundColor = s.card.bgColor;
+  // 核心类叠加：isCore 时 box-shadow 已在 CSS 中定义，这里额外确保 borderColor
+  if (data.isCore) {
+    node.style.borderColor = s.coreOverlay.nameColorOverride || s.card.borderColor;
+  }
+
+  // 2. 名称栏
+  const nameBar = document.createElement('div');
+  nameBar.className = 'un-name';
+  nameBar.style.backgroundColor = s.nameBar.bgColor;
+  nameBar.style.borderBottom = `${s.nameBar.borderBottomWidth}px solid ${s.nameBar.borderBottomColor}`;
+  nameBar.style.padding = s.nameBar.padding;
+
+  // 2.1 构造型标签
+  if (data.stereotype) {
+    const st = document.createElement('div');
+    st.className = 'un-stereotype';
+    st.textContent = data.stereotype;
+    st.style.fontSize = s.stereotypeFont.size + 'px';
+    st.style.fontWeight = s.stereotypeFont.weight;
+    st.style.color = s.stereotypeFont.color;
+    st.style.lineHeight = s.stereotypeFont.lineHeight;
+    st.style.letterSpacing = s.stereotypeFont.letterSpacing + 'px';
+    st.style.fontFamily = s.stereotypeFont.fontFamily;
+    nameBar.appendChild(st);
+  }
+
+  // 2.2 类名
+  const cn = document.createElement('div');
+  cn.className = 'un-classname';
+  cn.textContent = data.name + (data.isCore ? ' ★' : '');
+  cn.style.fontSize = s.nameFont.size + 'px';
+  cn.style.fontWeight = s.nameFont.weight;
+  cn.style.color = data.isCore ? s.coreOverlay.nameColorOverride : s.nameFont.color;
+  cn.style.lineHeight = s.nameFont.lineHeight;
+  cn.style.fontStyle = s.nameFont.isItalic ? 'italic' : 'normal';
+  cn.style.fontFamily = s.nameFont.fontFamily;
+  nameBar.appendChild(cn);
+
+  // 2.3 中文名
+  if (data.cnName) {
+    const cnd = document.createElement('div');
+    cnd.className = 'un-desc';
+    cnd.textContent = data.cnName;
+    cnd.style.fontSize = s.cnNameFont.size + 'px';
+    cnd.style.fontWeight = s.cnNameFont.weight;
+    cnd.style.color = s.cnNameFont.color;
+    cnd.style.lineHeight = s.cnNameFont.lineHeight;
+    cnd.style.fontFamily = s.cnNameFont.fontFamily;
+    nameBar.appendChild(cnd);
+  }
+  node.appendChild(nameBar);
+
+  // 3. 辅助：创建分隔线
+  function createSep() {
+    const sep = document.createElement('div');
+    sep.className = 'un-separator';
+    sep.style.borderTop = `${s.separator.width}px solid ${s.separator.color}`;
+    return sep;
+  }
+
+  // 4. 属性区
+  node.appendChild(createSep());
+  const attrSection = document.createElement('div');
+  if (data.attributes.length === 0) {
+    attrSection.className = 'un-section un-section-empty';
+    attrSection.style.minHeight = s.emptyMinHeight + 'px';
+    if (data.emptyHints.attributes) {
+      const hint = document.createElement('div');
+      hint.className = 'un-empty-hint';
+      hint.textContent = data.emptyHints.attributes;
+      hint.style.fontSize = s.emptyHintFont.size + 'px';
+      hint.style.color = s.emptyHintFont.color;
+      hint.style.lineHeight = s.emptyHintFont.lineHeight;
+      hint.style.fontFamily = s.emptyHintFont.fontFamily;
+      hint.style.padding = s.contentPadding;
+      attrSection.appendChild(hint);
+    }
+  } else {
+    attrSection.className = 'un-section';
+    attrSection.style.padding = s.contentPadding;
+    data.attributes.forEach(attr => {
+      const line = document.createElement('div');
+      line.className = 'un-attr-line';
+      line.style.fontSize = s.attrFont.size + 'px';
+      line.style.fontWeight = s.attrFont.weight;
+      line.style.color = s.attrFont.color;
+      line.style.lineHeight = s.attrFont.lineHeight;
+      line.style.fontFamily = s.attrFont.fontFamily;
+      if (attr.visibility) line.appendChild(document.createTextNode(attr.visibility + ' '));
+      line.appendChild(document.createTextNode(attr.text));
+      if (attr.typeRef) {
+        const ref = document.createElement('span');
+        ref.className = 'type-ref';
+        ref.textContent = attr.typeRef.name;
+        ref.style.fontSize = s.typeRef.fontSize + 'px';
+        ref.style.fontWeight = s.typeRef.fontWeight;
+        ref.style.borderRadius = s.typeRef.borderRadius + 'px';
+        ref.style.padding = s.typeRef.padding;
+        ref.style.border = `${s.typeRef.borderWidth}px solid`;
+        const tc = TYPE_REF_COLORS[attr.typeRef.type];
+        ref.style.borderColor = tc ? tc.borderColor : s.typeRef.borderColor;
+        ref.style.backgroundColor = tc ? tc.bgColor : s.typeRef.bgColor;
+        ref.style.color = tc ? tc.textColor : s.typeRef.textColor;
+        line.appendChild(ref);
+      }
+      attrSection.appendChild(line);
+    });
+  }
+  node.appendChild(attrSection);
+
+  // 5. 方法区
+  node.appendChild(createSep());
+  const methodSection = document.createElement('div');
+  if (data.methods.length === 0) {
+    methodSection.className = 'un-section un-section-empty';
+    methodSection.style.minHeight = s.emptyMinHeight + 'px';
+    if (data.emptyHints.methods) {
+      const hint = document.createElement('div');
+      hint.className = 'un-empty-hint';
+      hint.textContent = data.emptyHints.methods;
+      hint.style.fontSize = s.emptyHintFont.size + 'px';
+      hint.style.color = s.emptyHintFont.color;
+      hint.style.lineHeight = s.emptyHintFont.lineHeight;
+      hint.style.fontFamily = s.emptyHintFont.fontFamily;
+      hint.style.padding = s.contentPadding;
+      methodSection.appendChild(hint);
+    }
+  } else {
+    methodSection.className = 'un-section';
+    methodSection.style.padding = s.contentPadding;
+    data.methods.forEach(m => {
+      const line = document.createElement('div');
+      line.className = 'un-method-line';
+      line.style.fontSize = s.methodFont.size + 'px';
+      line.style.fontWeight = s.methodFont.weight;
+      line.style.color = s.methodFont.color;
+      line.style.lineHeight = s.methodFont.lineHeight;
+      line.style.fontFamily = s.methodFont.fontFamily;
+      line.style.fontStyle = m.isAbstract || s.methodFont.isItalic ? 'italic' : 'normal';
+      if (m.visibility) line.appendChild(document.createTextNode(m.visibility + ' '));
+      line.appendChild(document.createTextNode(m.text));
+      methodSection.appendChild(line);
+    });
+  }
+  node.appendChild(methodSection);
+
+  // 6. 描述区
+  node.appendChild(createSep());
+  const descSection = document.createElement('div');
+  if (!data.description) {
+    descSection.className = 'un-section un-section-empty';
+    descSection.style.minHeight = s.emptyMinHeight + 'px';
+    if (data.emptyHints.description) {
+      const hint = document.createElement('div');
+      hint.className = 'un-empty-hint';
+      hint.textContent = data.emptyHints.description;
+      hint.style.fontSize = s.emptyHintFont.size + 'px';
+      hint.style.color = s.emptyHintFont.color;
+      hint.style.lineHeight = s.emptyHintFont.lineHeight;
+      hint.style.fontFamily = s.emptyHintFont.fontFamily;
+      hint.style.padding = s.contentPadding;
+      descSection.appendChild(hint);
+    }
+  } else {
+    descSection.className = 'un-section';
+    descSection.style.padding = s.contentPadding;
+    const desc = document.createElement('div');
+    desc.className = 'un-desc-text';
+    desc.textContent = data.description;
+    desc.style.fontSize = s.descFont.size + 'px';
+    desc.style.fontWeight = s.descFont.weight;
+    desc.style.color = s.descFont.color;
+    desc.style.lineHeight = s.descFont.lineHeight;
+    desc.style.fontFamily = s.descFont.fontFamily;
+    descSection.appendChild(desc);
+  }
+  node.appendChild(descSection);
+
+  return node;
+}
+
+/**
+ * 渲染所有卡片到左列
+ */
+function renderAllCards() {
+  const container = document.getElementById('card-container');
+  // 保留 section-label
+  const label = container.querySelector('.section-label');
+  container.innerHTML = '';
+  if (label) container.appendChild(label);
+  else {
+    const lbl = document.createElement('div');
+    lbl.className = 'section-label';
+    lbl.textContent = '一、7 种类型 — 完整展开状态';
+    container.appendChild(lbl);
+  }
+
+  UML_CLASS_INSTANCES.forEach(data => {
+    const card = renderCard(data);
+    container.appendChild(card);
+  });
+}
+
+/**
+ * 渲染样式规范表格到右上
+ */
+function renderSpecTable() {
+  const tbody = document.getElementById('spec-tbody');
+  const typeLabels = {
+    class: 'Class', interface: 'Interface', abstract: 'Abstract',
+    enum: 'Enum', annotation: '@Annotation', exception: 'Exception', core: 'Core'
+  };
+  const typeBadgeColors = {
+    class: { bg: '#dbeafe', color: '#1e40af' },
+    interface: { bg: '#dcfce7', color: '#16a34a' },
+    abstract: { bg: '#eff6ff', color: '#2563eb' },
+    enum: { bg: '#ede9fe', color: '#7c3aed' },
+    annotation: { bg: '#fef3c7', color: '#d97706' },
+    exception: { bg: '#fee2e2', color: '#dc2626' },
+    core: { bg: '#fef3c7', color: '#b45309' }
+  };
+
+  UML_CLASS_INSTANCES.forEach(data => {
+    const s = data.style;
+    const tr = document.createElement('tr');
+
+    // 类型标签
+    const typeCell = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'type-badge';
+    const tc = typeBadgeColors[data.type];
+    badge.style.backgroundColor = tc.bg;
+    badge.style.color = tc.color;
+    badge.textContent = typeLabels[data.type] + (data.isCore ? ' ★' : '');
+    typeCell.appendChild(badge);
+    tr.appendChild(typeCell);
+
+    // 边框颜色
+    const borderColorCell = document.createElement('td');
+    borderColorCell.innerHTML = `<span class="color-dot" style="background:${s.card.borderColor}"></span>${s.card.borderColor}`;
+    tr.appendChild(borderColorCell);
+
+    // 边框宽度
+    tr.appendChild(createCell(s.card.borderWidth + 'px'));
+
+    // 类名字体大小
+    tr.appendChild(createCell(s.nameFont.size + 'px'));
+
+    // 是否加粗
+    tr.appendChild(createCell(s.nameFont.weight === 'bold' || s.nameFont.weight === '700' ? '✅' : '❌'));
+
+    // 是否斜体
+    tr.appendChild(createCell(s.nameFont.isItalic ? '✅' : '❌'));
+
+    // 名称栏背景
+    const nameBgCell = document.createElement('td');
+    nameBgCell.innerHTML = `<span class="color-dot" style="background:${s.nameBar.bgColor}"></span>${s.nameBar.bgColor}`;
+    tr.appendChild(nameBgCell);
+
+    // 栏底分隔线
+    const sepCell = document.createElement('td');
+    sepCell.innerHTML = `<span class="color-dot" style="background:${s.nameBar.borderBottomColor}"></span>${s.nameBar.borderBottomColor}`;
+    tr.appendChild(sepCell);
+
+    // 属性字体大小
+    tr.appendChild(createCell(s.attrFont.size + 'px'));
+
+    // 属性行高
+    tr.appendChild(createCell(s.attrFont.lineHeight + '×'));
+
+    // 方法字体大小
+    tr.appendChild(createCell(s.methodFont.size + 'px'));
+
+    // 方法行高
+    tr.appendChild(createCell(s.methodFont.lineHeight + '×'));
+
+    // 描述字体大小
+    tr.appendChild(createCell(s.descFont.size + 'px'));
+
+    // 描述行高
+    tr.appendChild(createCell(s.descFont.lineHeight + '×'));
+
+    // 空区域最小高度
+    tr.appendChild(createCell(s.emptyMinHeight + 'px'));
+
+    tbody.appendChild(tr);
+  });
+}
+
+function createCell(text) {
+  const td = document.createElement('td');
+  td.textContent = text;
+  return td;
+}
+
+// 初始化
+renderAllCards();
+renderSpecTable();
+</script>
+
+</body>
+</html>

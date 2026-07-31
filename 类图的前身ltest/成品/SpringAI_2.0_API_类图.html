@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring AI 2.0 核心 API 类图 · 基于 UML类图生成工作流 v3</title>
+<style>
+/* ════════════════════════════════════════════════
+   全局 (复刻 UML类图组件效果卡 精确规范)
+   ════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; }
+body {
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#eef1f5; color:#1f2937; overflow:hidden;
+}
+/* ── 7 种类型配色（与组件效果卡严格一致） ── */
+.t-class     { border:2px solid #1e40af; }
+.t-class .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-class .un-classname { color:#1e40af; }
+.t-interface { border:2px solid #16a34a; }
+.t-interface .un-name { background:#f0fdf4; border-bottom-color:#86efac; }
+.t-interface .un-classname { color:#16a34a; }
+.t-abstract  { border:2.5px solid #60a5fa; }
+.t-abstract .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-abstract .un-classname { color:#2563eb; font-style:italic; }
+.t-enum      { border:2.5px solid #7c3aed; }
+.t-enum .un-name { background:#f5f3ff; border-bottom-color:#c4b5fd; }
+.t-enum .un-classname { color:#7c3aed; }
+.t-annot     { border:2.5px solid #f59e0b; }
+.t-annot .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-annot .un-classname { color:#d97706; }
+.t-except    { border:2.5px solid #dc2626; }
+.t-except .un-name { background:#fef2f2; border-bottom-color:#fecaca; }
+.t-except .un-classname { color:#dc2626; }
+/* 核心类叠加（继承原类型 + 琥珀发光，不覆盖类型边框） */
+.t-core { box-shadow:0 0 0 3px rgba(245,158,11,.35),0 0 14px 3px rgba(245,158,11,.18); }
+.t-core .un-classname { color:#b45309 !important; }
+
+/* ── 类节点组件 ── */
+.uml-node {
+  position:absolute; display:inline-flex; flex-direction:column;
+  border-radius:5px; overflow:hidden; background:#fff; min-width:172px; max-width:300px;
+  transition:box-shadow .15s; cursor:grab; user-select:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.08);
+}
+.uml-node:hover { box-shadow:0 4px 16px rgba(0,0,0,.12); }
+.uml-node.dragging { cursor:grabbing; z-index:50; }
+.uml-node.rel-hl { box-shadow:0 0 0 3px #2563eb, 0 0 12px 2px rgba(37,99,235,.35) !important; }
+.uml-node.dim { opacity:.18; }
+.uml-node.search-miss { opacity:.16; }
+.uml-node.search-hit { box-shadow:0 0 0 3px #f59e0b, 0 0 12px 2px rgba(245,158,11,.4); }
+.uml-node.folded .un-section { display:none; }
+
+.un-name { padding:7px 10px 6px; text-align:center; border-bottom:1.5px solid inherit; }
+.un-stereotype { font-size:10px; color:#999; letter-spacing:.5px; line-height:1.3; }
+.un-classname { font-size:15px; font-weight:700; color:#000; line-height:1.35; margin-top:1px; }
+.un-desc { font-size:13px; color:#374151; font-weight:400; line-height:1.35; margin-top:1px; }
+.un-section { padding:0; position:relative; }
+.un-separator { height:0; border-top:1px solid #d1d5db; margin:0; }
+.un-section-empty { min-height:10px; padding:0; }
+.un-content { padding:5px 9px; font-size:12.5px;
+  font-family:"SF Mono","Cascadia Code","Consolas",monospace; line-height:1.75; color:#374151; }
+.un-content .un-attr-line, .un-content .un-method-line { white-space:normal; word-break:break-word; overflow-wrap:anywhere; }
+.un-desc-text { padding:5px 10px; font-size:12px; color:#6b7280; line-height:1.5; }
+/* 字段类型引用框 */
+.type-ref { display:inline-block; padding:0 4px; border-radius:3px;
+  font-size:11.5px; font-weight:600; white-space:nowrap; vertical-align:baseline;
+  line-height:1.6; cursor:default; border:1.2px solid transparent; }
+.tr-class     { border-color:#1e40af; color:#1e40af; background:#eff6ff; }
+.tr-interface { border-color:#16a34a; color:#16a34a; background:#f0fdf4; }
+.tr-abstract  { border-color:#60a5fa; color:#2563eb; background:#eff6ff; }
+.tr-enum      { border-color:#7c3aed; color:#7c3aed; background:#f5f3ff; }
+.tr-annot     { border-color:#f59e0b; color:#d97706; background:#fffbeb; }
+.tr-except    { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+
+/* ════════════════════════════════════════════════
+   画布 / 平台
+   ════════════════════════════════════════════════ */
+#viewport { position:absolute; inset:0; overflow:hidden; cursor:grab;
+  background:
+    linear-gradient(#dfe4ec 1px, transparent 1px) 0 0/26px 26px,
+    linear-gradient(90deg,#dfe4ec 1px, transparent 1px) 0 0/26px 26px,
+    #eef1f5; }
+#viewport.panning { cursor:grabbing; }
+#world { position:absolute; left:0; top:0; transform-origin:0 0; }
+#edges { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; z-index:1; }
+.uml-node { z-index:2; }
+.edge { fill:none; stroke:#374151; stroke-width:1.6; }
+.edge.dashed { stroke-dasharray:6 4; }
+.edge.hl { stroke:#2563eb; stroke-width:2.6; }
+.edge-core { stroke:#b45309; }
+.edge-label { font-size:10px; fill:#6b7280; }
+
+/* ════════════════════════════════════════════════
+   顶栏 / 控制条
+   ════════════════════════════════════════════════ */
+#topbar { position:fixed; top:0; left:0; right:0; height:52px; z-index:100;
+  display:flex; align-items:center; gap:12px; padding:0 16px;
+  background:rgba(255,255,255,.94); backdrop-filter:blur(6px);
+  border-bottom:1px solid #d7dce4; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+#topbar h1 { font-size:15px; font-weight:800; color:#1e3a5f; white-space:nowrap; }
+#topbar h1 small { font-weight:500; color:#6b7280; font-size:11px; margin-left:6px; }
+#search { flex:0 0 220px; padding:6px 10px; border:1px solid #cbd2dc; border-radius:8px;
+  font-size:13px; outline:none; }
+#search:focus { border-color:#3b82f6; }
+.btn { padding:6px 12px; border:1px solid #cbd2dc; background:#fff; border-radius:8px;
+  font-size:12.5px; cursor:pointer; color:#374151; white-space:nowrap; }
+.btn:hover { background:#f1f5f9; border-color:#94a3b8; }
+.btn.primary { background:#1e40af; color:#fff; border-color:#1e40af; }
+.btn.primary:hover { background:#1b3a99; }
+.spacer { flex:1; }
+#hint { font-size:11.5px; color:#94a3b8; white-space:nowrap; }
+
+/* 图例面板 */
+#legend { position:fixed; right:14px; bottom:14px; z-index:100; width:268px;
+  background:rgba(255,255,255,.96); border:1px solid #d7dce4; border-radius:12px;
+  padding:12px 14px; font-size:11.5px; color:#374151; box-shadow:0 4px 16px rgba(0,0,0,.1); }
+#legend h3 { font-size:12.5px; margin-bottom:8px; color:#1e3a5f; }
+#legend .row { display:flex; align-items:center; gap:8px; margin:4px 0; }
+#legend .sw { width:26px; height:0; border-top-width:2px; border-top-style:solid; flex:0 0 26px; }
+#legend .sw.dash { border-top-style:dashed; }
+#legend .lg-dot { width:14px; height:14px; border-radius:3px; flex:0 0 14px; border:2px solid; }
+#legend .note { margin-top:8px; padding-top:8px; border-top:1px dashed #d7dce4; color:#6b7280; line-height:1.5; }
+#legend .close { position:absolute; top:8px; right:10px; cursor:pointer; color:#94a3b8; font-weight:700; }
+#stats { font-size:11px; color:#6b7280; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>Spring AI 2.0 核心 API 类图 <small>UML类图生成工作流 v3 · 关系驱动布局 + 碰撞寻路</small></h1>
+  <input id="search" placeholder="搜索类名 / 中文名…" />
+  <button class="btn" id="btnFold">折叠全部</button>
+  <button class="btn" id="btnExpand">展开全部</button>
+  <button class="btn" id="btnZoomIn">＋</button>
+  <button class="btn" id="btnZoomOut">－</button>
+  <button class="btn" id="btnReset">复位</button>
+  <div class="spacer"></div>
+  <span id="hint">滚轮缩放 · 空白拖拽平移 · 拖拽卡片移动 · 点击卡片高亮关联</span>
+</div>
+
+<div id="viewport">
+  <div id="world">
+    <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="triHollow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M2 1 L8 5 L2 9 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/></marker>
+        <marker id="arrowSolid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M2 1 L8 5 L2 9 Z" fill="#374151"/></marker>
+        <marker id="diaEmpty" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/></marker>
+        <marker id="diaSolid" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#374151"/></marker>
+        </defs>
+    </svg>
+  </div>
+</div>
+
+<div id="legend">
+  <span class="close" id="legClose">×</span>
+  <h3>图例</h3>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span> 继承 / 实现（实线/虚线 + 空心三角）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span> 关联（实线 + 实心箭头，从字段框引出）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span>◇ 聚合（空心菱形在整体端）</div>
+  <div class="row"><span class="sw" style="border-top-color:#374151"></span>◆ 组合（实心菱形在整体端）</div>
+  <div class="row"><span class="sw dash" style="border-top-color:#374151"></span> 依赖（虚线 + 箭头，从方法参数引出）</div>
+  <div class="note">边框色：蓝=类 · 绿=接口 · 天蓝=抽象 · 紫=枚举 · 琥珀=注解 · 红=异常。琥珀发光=架构核心类。</div>
+  <div id="stats"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   关卡 1：ClassList（Spring AI 2.0.0 GA 核心 API）
+   字段说明：
+     type: class|interface|abstract|enum|annotation|exception
+     isCore: 架构核心（琥珀发光）
+     extends: [父类id]  -> 继承(实线+空三角)
+     implements: [接口id] -> 实现(虚线+空三角) 含 marker 接口
+     assoc: [{to, field}] 关联(字段 type-ref -> 目标类名区)
+     aggr:  [{to, field}] 聚合(空菱形在整体端)
+     comp:  [{to, field}] 组合(实心菱形在整体端)
+     deps:  [{to, field}] 依赖(虚线，从方法参数 type-ref 引出)
+   规则：实现类必须包含；某接口多个实现只画一个默认实现。
+   ════════════════════════════════════════════════ */
+const CLASSES = [
+  /* ── ChatClient 模块 ── */
+  { id:'chat-client', name:'ChatClient', cn:'聊天客户端(主API)', type:'interface', isCore:true,
+    desc:'面向用户的 fluent 客户端，call()/stream()',
+    attrs:[], methods:[
+      {vis:'+',name:'prompt()',params:'',ret:'ChatClientRequestSpec'},
+      {vis:'+',name:'prompt',params:'Prompt',ret:'ChatClientRequestSpec'},
+      {vis:'+',name:'mutate()',params:'',ret:'Builder'},
+    ], extends:[], implements:[], assoc:[
+      {to:'chat-client-builder',field:'builder?'},
+      {to:'chat-client-request-spec',field:'requestSpec'},
+      {to:'chat-model',field:'chatModel'},
+      {to:'advisor',field:'advisors'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'default-chat-client', name:'DefaultChatClient', cn:'默认实现', type:'class',
+    desc:'ChatClient 内置默认实现', attrs:[], methods:[
+      {vis:'+',name:'call()',params:'',ret:'CallResponseSpec'},
+    ], extends:['chat-client'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-client-builder', name:'ChatClient.Builder', cn:'构建器', type:'interface',
+    desc:'构建 ChatClient，Spring Boot 提供原型 Bean',
+    attrs:[], methods:[
+      {vis:'+',name:'build()',params:'',ret:'ChatClient'},
+      {vis:'+',name:'defaultAdvisors',params:'Advisor...',ret:'Builder'},
+      {vis:'+',name:'defaultTools',params:'Object...',ret:'Builder'},
+    ], extends:[], implements:[], assoc:[
+      {to:'chat-client',field:'chatClient'},
+      {to:'chat-model',field:'chatModel'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-client-request-spec', name:'ChatClientRequestSpec', cn:'请求规约', type:'interface',
+    desc:'prompt() 返回的流畅请求配置接口', attrs:[], methods:[
+      {vis:'+',name:'user',params:'String',ret:'ChatClientRequestSpec'},
+      {vis:'+',name:'advisors',params:'Advisor...',ret:'ChatClientRequestSpec'},
+      {vis:'+',name:'call()',params:'',ret:'CallResponseSpec'},
+      {vis:'+',name:'stream()',params:'',ret:'StreamResponseSpec'},
+    ], extends:[], implements:[], assoc:[
+      {to:'call-response-spec',field:'callSpec'},
+      {to:'stream-response-spec',field:'streamSpec'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'call-response-spec', name:'CallResponseSpec', cn:'同步响应规约', type:'interface',
+    desc:'call() 返回，取内容/实体/响应',
+    attrs:[], methods:[
+      {vis:'+',name:'content()',params:'',ret:'String'},
+      {vis:'+',name:'entity',params:'Class<T>',ret:'T',paramRefs:['structured-output-converter']},
+      {vis:'+',name:'chatResponse()',params:'',ret:'ChatResponse'},
+    ], extends:[], implements:[], assoc:[
+      {to:'chat-response',field:'chatResponse'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'stream-response-spec', name:'StreamResponseSpec', cn:'流式响应规约', type:'interface',
+    desc:'stream() 返回，Flux 内容/响应',
+    attrs:[], methods:[
+      {vis:'+',name:'content()',params:'',ret:'Flux<String>'},
+      {vis:'+',name:'chatResponse()',params:'',ret:'Flux<ChatResponse>'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-client-response', name:'ChatClientResponse', cn:'客户端响应(含上下文)', type:'class',
+    desc:'包装 ChatResponse + Advisor 上下文(RAG 文档等)',
+    attrs:[{vis:'-',name:'chatResponse',type:'ChatResponse',isTypeRef:true,typeRef:'chat-response'}],
+    methods:[
+      {vis:'+',name:'getChatResponse()',params:'',ret:'ChatResponse'},
+    ], extends:[], implements:[], assoc:[
+      {to:'chat-response',field:'chatResponse'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-response', name:'ChatResponse', cn:'模型响应', type:'class',
+    desc:'模型返回的富结构(ModelResponse<Generation>)',
+    attrs:[{vis:'-',name:'results',type:'List<Generation>',isTypeRef:true,typeRef:'generation'}],
+    methods:[
+      {vis:'+',name:'getResults()',params:'',ret:'List<Generation>'},
+    ], extends:[], implements:[], assoc:[
+      {to:'generation',field:'results'},
+    ], aggr:[], comp:[], deps:[] },
+
+  /* ── ChatModel 模块 ── */
+  { id:'model', name:'Model<I,O>', cn:'模型抽象(泛型)', type:'interface',
+    desc:'所有 AI 模型的可移植抽象根接口',
+    attrs:[], methods:[
+      {vis:'+',name:'call',params:'I',ret:'O'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'streaming-model', name:'StreamingModel<I,O>', cn:'流式模型抽象', type:'interface',
+    desc:'流式变体模型抽象', attrs:[], methods:[
+      {vis:'+',name:'stream',params:'I',ret:'Flux<O>'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-model', name:'ChatModel', cn:'聊天模型(底层构建块)', type:'interface', isCore:true,
+    desc:'ChatClient 持有的底层模型抽象',
+    attrs:[], methods:[
+      {vis:'+',name:'call',params:'Prompt',ret:'ChatResponse',paramRefs:['prompt','chat-response']},
+      {vis:'+',name:'call',params:'String',ret:'String'},
+    ], extends:['model','streaming-chat-model'], implements:[], assoc:[
+      {to:'prompt',field:'prompt'},
+      {to:'chat-response',field:'response'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'open-ai-chat-model', name:'OpenAiChatModel', cn:'OpenAI 实现(代表)', type:'class',
+    desc:'ChatModel 默认实现之一(每接口只绘一代表)',
+    attrs:[], methods:[
+      {vis:'+',name:'call',params:'Prompt',ret:'ChatResponse'},
+    ], extends:[], implements:['chat-model'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'streaming-chat-model', name:'StreamingChatModel', cn:'流式聊天模型', type:'interface',
+    desc:'流式聊天模型接口',
+    attrs:[], methods:[
+      {vis:'+',name:'stream',params:'Prompt',ret:'Flux<ChatResponse>',paramRefs:['prompt','chat-response']},
+    ], extends:['streaming-model'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'prompt', name:'Prompt', cn:'提示', type:'class',
+    desc:'ModelRequest<List<Message>>，封装消息与选项',
+    attrs:[
+      {vis:'-',name:'instructions',type:'List<Message>',isTypeRef:true,typeRef:'message'},
+      {vis:'-',name:'options',type:'ChatOptions',isTypeRef:true,typeRef:'chat-options'},
+    ], methods:[
+      {vis:'+',name:'getInstructions()',params:'',ret:'List<Message>'},
+      {vis:'+',name:'getOptions()',params:'',ret:'ChatOptions'},
+    ], extends:[], implements:[], assoc:[
+      {to:'message',field:'messages'},
+      {to:'chat-options',field:'options'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-options', name:'ChatOptions', cn:'聊天选项(不可变)', type:'interface',
+    desc:'不可变便携式选项，mutate() 增量',
+    attrs:[], methods:[
+      {vis:'+',name:'getModel()',params:'',ret:'String'},
+      {vis:'+',name:'mutate()',params:'',ret:'Builder'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'message', name:'Message', cn:'消息', type:'interface',
+    desc:'Content 扩展，含消息类型', attrs:[], methods:[
+      {vis:'+',name:'getText()',params:'',ret:'String'},
+      {vis:'+',name:'getMessageType()',params:'',ret:'MessageType'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'user-message', name:'UserMessage', cn:'用户消息', type:'class',
+    desc:'Message 实现(用户侧)',
+    attrs:[{vis:'-',name:'content',type:'String',isTypeRef:false,typeRef:null}],
+    methods:[{vis:'+',name:'getText()',params:'',ret:'String'}],
+    extends:[], implements:['message'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'assistant-message', name:'AssistantMessage', cn:'助手消息', type:'class',
+    desc:'Message 实现(模型侧)',
+    attrs:[], methods:[{vis:'+',name:'getText()',params:'',ret:'String'}],
+    extends:[], implements:['message'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'generation', name:'Generation', cn:'生成结果', type:'class',
+    desc:'ModelResult<AssistantMessage>',
+    attrs:[{vis:'-',name:'output',type:'AssistantMessage',isTypeRef:true,typeRef:'assistant-message'}],
+    methods:[{vis:'+',name:'getOutput()',params:'',ret:'AssistantMessage'}],
+    extends:[], implements:[], assoc:[{to:'assistant-message',field:'output'}], aggr:[], comp:[], deps:[] },
+
+  /* ── Advisor 模块 ── */
+  { id:'ordered', name:'Ordered', cn:'排序标记', type:'interface',
+    desc:'提供 getOrder() 决定 Advisor 执行序',
+    attrs:[], methods:[{vis:'+',name:'getOrder()',params:'',ret:'int'}],
+    extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'advisor', name:'Advisor', cn:'顾问(基接口)', type:'interface',
+    desc:'ChatClient 编排链基接口，继承 Ordered',
+    attrs:[], methods:[{vis:'+',name:'getName()',params:'',ret:'String'}],
+    extends:['ordered'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'call-advisor', name:'CallAdvisor', cn:'同步顾问', type:'interface',
+    desc:'同步链路顾问', attrs:[], methods:[
+      {vis:'+',name:'adviseCall',params:'ChatClientRequest, CallAdvisorChain',ret:'ChatClientResponse',paramRefs:['chat-client-request','call-advisor-chain','chat-client-response']},
+    ], extends:['advisor'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'stream-advisor', name:'StreamAdvisor', cn:'流式顾问', type:'interface',
+    desc:'流式链路顾问', attrs:[], methods:[
+      {vis:'+',name:'adviseStream',params:'ChatClientRequest, StreamAdvisorChain',ret:'Flux<ChatClientResponse>',paramRefs:['chat-client-request','stream-advisor-chain','chat-client-response']},
+    ], extends:['advisor'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'advisor-chain', name:'AdvisorChain', cn:'顾问链', type:'interface',
+    desc:'链基接口', attrs:[], methods:[],
+    extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'call-advisor-chain', name:'CallAdvisorChain', cn:'同步顾问链', type:'interface',
+    desc:'推进同步链', attrs:[], methods:[
+      {vis:'+',name:'nextCall',params:'ChatClientRequest',ret:'ChatClientResponse',paramRefs:['chat-client-request','chat-client-response']},
+    ], extends:['advisor-chain'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'stream-advisor-chain', name:'StreamAdvisorChain', cn:'流式顾问链', type:'interface',
+    desc:'推进流式链', attrs:[], methods:[
+      {vis:'+',name:'nextStream',params:'ChatClientRequest',ret:'Flux<ChatClientResponse>',paramRefs:['chat-client-request','chat-client-response']},
+    ], extends:['advisor-chain'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-advisor', name:'ToolAdvisor', cn:'工具顾问标记', type:'interface',
+    desc:'marker：抑制 ToolCallingAdvisor 重复注册',
+    attrs:[], methods:[], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'memory-advisor', name:'MemoryAdvisor', cn:'记忆顾问标记', type:'interface',
+    desc:'marker：被记忆类 Advisor 扩展', attrs:[], methods:[],
+    extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'base-advisor', name:'BaseAdvisor', cn:'顾问抽象基类', type:'abstract',
+    desc:'内置 Advisor 的共同基类', attrs:[], methods:[
+      {vis:'#',name:'getOrder()',params:'',ret:'int'},
+    ], extends:[], implements:['advisor'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-calling-advisor', name:'ToolCallingAdvisor', cn:'工具调用顾问', type:'class', isCore:true,
+    desc:'自动注册，完成 tool-call round-trip',
+    attrs:[{vis:'-',name:'toolCallingManager',type:'ToolCallingManager',isTypeRef:true,typeRef:'tool-calling-manager'}],
+    methods:[{vis:'+',name:'adviseCall',params:'ChatClientRequest, CallAdvisorChain',ret:'ChatClientResponse',paramRefs:['chat-client-request','call-advisor-chain','chat-client-response']}],
+    extends:[], implements:['tool-advisor','call-advisor','stream-advisor'], assoc:[
+      {to:'tool-calling-manager',field:'toolCallingManager'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'question-answer-advisor', name:'QuestionAnswerAdvisor', cn:'问答(RAG)顾问', type:'class',
+    desc:'Naive RAG，检索上下文注入 prompt',
+    attrs:[{vis:'-',name:'retriever',type:'VectorStoreRetriever',isTypeRef:true,typeRef:'vector-store-retriever'}],
+    methods:[{vis:'+',name:'adviseCall',params:'ChatClientRequest, CallAdvisorChain',ret:'ChatClientResponse',paramRefs:['chat-client-request','call-advisor-chain','chat-client-response']}],
+    extends:['base-advisor'], implements:[], assoc:[
+      {to:'vector-store-retriever',field:'retriever'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'message-chat-memory-advisor', name:'MessageChatMemoryAdvisor', cn:'记忆顾问', type:'class',
+    desc:'把会话记忆接入 ChatClient',
+    attrs:[{vis:'-',name:'chatMemory',type:'ChatMemory',isTypeRef:true,typeRef:'chat-memory'}],
+    methods:[{vis:'+',name:'adviseCall',params:'ChatClientRequest, CallAdvisorChain',ret:'ChatClientResponse',paramRefs:['chat-client-request','call-advisor-chain','chat-client-response']}],
+    extends:['base-advisor'], implements:['memory-advisor'], assoc:[
+      {to:'chat-memory',field:'chatMemory'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-client-request', name:'ChatClientRequest', cn:'链请求(上下文载体)', type:'class',
+    desc:'Advisor 链流转的不可变请求', attrs:[], methods:[
+      {vis:'+',name:'updateContext',params:'',ret:'ChatClientRequest'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── Tools 模块 ── */
+  { id:'tool-callback', name:'ToolCallback', cn:'工具回调', type:'interface',
+    desc:'工具调用统一接口', attrs:[], methods:[
+      {vis:'+',name:'call',params:'String',ret:'String'},
+      {vis:'+',name:'getToolDefinition()',params:'',ret:'ToolDefinition',paramRefs:['tool-definition']},
+    ], extends:[], implements:[], assoc:[
+      {to:'tool-definition',field:'definition'},
+      {to:'tool-metadata',field:'metadata'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'method-tool-callback', name:'MethodToolCallback', cn:'方法工具(代表实现)', type:'class',
+    desc:'@Tool 方法生成(默认代表实现)', attrs:[], methods:[
+      {vis:'+',name:'call',params:'String',ret:'String'},
+    ], extends:[], implements:['tool-callback'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-definition', name:'ToolDefinition', cn:'工具定义', type:'class',
+    desc:'name/description/inputSchema', attrs:[], methods:[
+      {vis:'+',name:'name()',params:'',ret:'String'},
+      {vis:'+',name:'inputSchema()',params:'',ret:'String'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-metadata', name:'ToolMetadata', cn:'工具元数据', type:'class',
+    desc:'returnDirect 等', attrs:[], methods:[
+      {vis:'+',name:'returnDirect()',params:'',ret:'boolean'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-context', name:'ToolContext', cn:'工具上下文', type:'class',
+    desc:'向工具传递用户上下文(不发给模型)', attrs:[], methods:[
+      {vis:'+',name:'getContext()',params:'',ret:'Map'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'tool-calling-manager', name:'ToolCallingManager', cn:'工具调用管理器', type:'class',
+    desc:'实际执行工具调用', attrs:[], methods:[
+      {vis:'+',name:'call',params:'ToolCallback',ret:'String',paramRefs:['tool-callback']},
+    ], extends:[], implements:[], assoc:[
+      {to:'tool-callback',field:'toolCallback'},
+    ], aggr:[], comp:[], deps:[] },
+
+  /* ── Embedding 模块 ── */
+  { id:'embedding-model', name:'EmbeddingModel', cn:'嵌入模型', type:'interface',
+    desc:'文本/文档 -> 向量', attrs:[], methods:[
+      {vis:'+',name:'call',params:'EmbeddingRequest',ret:'EmbeddingResponse',paramRefs:['embedding-request','embedding-response']},
+      {vis:'+',name:'embed',params:'String',ret:'float[]'},
+      {vis:'+',name:'embed',params:'Document',ret:'float[]',paramRefs:['document']},
+    ], extends:['model'], implements:[], assoc:[
+      {to:'embedding-request',field:'request'},
+      {to:'embedding-response',field:'response'},
+    ], aggr:[], comp:[], deps:[
+      {to:'document',field:'document'},
+    ] },
+
+  { id:'open-ai-embedding-model', name:'OpenAiEmbeddingModel', cn:'OpenAI 嵌入(代表)', type:'class',
+    desc:'EmbeddingModel 默认实现之一', attrs:[], methods:[
+      {vis:'+',name:'call',params:'EmbeddingRequest',ret:'EmbeddingResponse',paramRefs:['embedding-request','embedding-response']},
+    ], extends:[], implements:['embedding-model'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'embedding-request', name:'EmbeddingRequest', cn:'嵌入请求', type:'class',
+    desc:'ModelRequest<List<String>>', attrs:[], methods:[
+      {vis:'+',name:'getInputs()',params:'',ret:'List<String>'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'embedding-response', name:'EmbeddingResponse', cn:'嵌入响应', type:'class',
+    desc:'ModelResponse<Embedding>', attrs:[], methods:[
+      {vis:'+',name:'getResults()',params:'',ret:'List<Embedding>'},
+    ], extends:[], implements:[], assoc:[{to:'embedding',field:'results'}], aggr:[], comp:[], deps:[] },
+
+  { id:'embedding', name:'Embedding', cn:'向量', type:'class',
+    desc:'ModelResult<float[]>', attrs:[], methods:[
+      {vis:'+',name:'getOutput()',params:'',ret:'float[]'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── Image 模块 ── */
+  { id:'image-model', name:'ImageModel', cn:'图像模型', type:'interface',
+    desc:'@FunctionalInterface，文本 -> 图像', attrs:[], methods:[
+      {vis:'+',name:'call',params:'ImagePrompt',ret:'ImageResponse',paramRefs:['image-prompt','image-response']},
+    ], extends:['model'], implements:[], assoc:[
+      {to:'image-prompt',field:'request'},
+      {to:'image-response',field:'response'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'open-ai-image-model', name:'OpenAiImageModel', cn:'OpenAI 图像(代表)', type:'class',
+    desc:'ImageModel 默认实现之一', attrs:[], methods:[
+      {vis:'+',name:'call',params:'ImagePrompt',ret:'ImageResponse',paramRefs:['image-prompt','image-response']},
+    ], extends:[], implements:['image-model'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'image-prompt', name:'ImagePrompt', cn:'图像提示', type:'class',
+    desc:'ModelRequest<List<ImageMessage>>', attrs:[], methods:[
+      {vis:'+',name:'getInstructions()',params:'',ret:'List<ImageMessage>'},
+    ], extends:[], implements:[], assoc:[
+      {to:'image-options',field:'options'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'image-options', name:'ImageOptions', cn:'图像选项(不可变)', type:'interface',
+    desc:'getN()/getWidth()/getHeight()', attrs:[], methods:[
+      {vis:'+',name:'getModel()',params:'',ret:'String'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'image-response', name:'ImageResponse', cn:'图像响应', type:'class',
+    desc:'ModelResponse<ImageGeneration>', attrs:[], methods:[
+      {vis:'+',name:'getResults()',params:'',ret:'List<ImageGeneration>'},
+    ], extends:[], implements:[], assoc:[{to:'image-generation',field:'results'}], aggr:[], comp:[], deps:[] },
+
+  { id:'image-generation', name:'ImageGeneration', cn:'图像生成', type:'class',
+    desc:'ModelResult<Image>', attrs:[], methods:[
+      {vis:'+',name:'getOutput()',params:'',ret:'Image'},
+    ], extends:[], implements:[], assoc:[{to:'image',field:'output'}], aggr:[], comp:[], deps:[] },
+
+  { id:'image', name:'Image', cn:'图像', type:'class',
+    desc:'生成的图片(URL/二进制)', attrs:[], methods:[],
+    extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── VectorStore 模块 ── */
+  { id:'vector-store-retriever', name:'VectorStoreRetriever', cn:'只读检索', type:'interface',
+    desc:'@FunctionalInterface，similaritySearch', attrs:[], methods:[
+      {vis:'+',name:'similaritySearch',params:'SearchRequest',ret:'List<Document>',paramRefs:['search-request','document']},
+    ], extends:[], implements:[], assoc:[{to:'document',field:'documents'}, {to:'search-request',field:'searchRequest'}], aggr:[], comp:[], deps:[] },
+
+  { id:'document-writer', name:'DocumentWriter', cn:'文档写入', type:'interface',
+    desc:'Consumer<List<Document>>，ETL 末端', attrs:[], methods:[
+      {vis:'+',name:'write',params:'List<Document>',ret:'void',paramRefs:['document']},
+    ], extends:[], implements:[], assoc:[{to:'document',field:'documents'}], aggr:[], comp:[], deps:[] },
+
+  { id:'vector-store', name:'VectorStore', cn:'向量库', type:'interface', isCore:true,
+    desc:'继承检索能力 + 实现文档写入',
+    attrs:[{vis:'-',name:'documents',type:'List<Document>',isTypeRef:true,typeRef:'document'}],
+    methods:[
+      {vis:'+',name:'add',params:'List<Document>',ret:'void',paramRefs:['document']},
+      {vis:'+',name:'delete',params:'List<String>',ret:'void'},
+      {vis:'+',name:'similaritySearch',params:'SearchRequest',ret:'List<Document>',paramRefs:['search-request','document']},
+    ], extends:['vector-store-retriever'], implements:['document-writer'], assoc:[
+      {to:'document',field:'documents'},
+      {to:'search-request',field:'searchRequest'},
+    ], aggr:[], comp:[], deps:[
+      {to:'embedding-model',field:'embeddingModel', viaDep:true},
+    ] },
+
+  { id:'pg-vector-store', name:'PgVectorStore', cn:'Postgres 向量库(代表)', type:'class',
+    desc:'VectorStore 默认实现之一', attrs:[], methods:[
+      {vis:'+',name:'add',params:'List<Document>',ret:'void',paramRefs:['document']},
+    ], extends:[], implements:['vector-store'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'document', name:'Document', cn:'文档', type:'class',
+    desc:'文本 + 元数据(Map)', attrs:[], methods:[
+      {vis:'+',name:'getText()',params:'',ret:'String'},
+      {vis:'+',name:'getMetadata()',params:'',ret:'Map'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'search-request', name:'SearchRequest', cn:'检索请求', type:'class',
+    desc:'query/topK/similarityThreshold/filter', attrs:[], methods:[
+      {vis:'+',name:'getTopK()',params:'',ret:'int'},
+    ], extends:[], implements:[], assoc:[{to:'filter-expression',field:'filter'}], aggr:[], comp:[], deps:[] },
+
+  { id:'filter-expression', name:'Filter.Expression', cn:'过滤表达式', type:'class',
+    desc:'元数据过滤表达式(ANTLR DSL)', attrs:[], methods:[],
+    extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── ChatMemory 模块 ── */
+  { id:'chat-memory', name:'ChatMemory', cn:'对话记忆', type:'interface',
+    desc:'对话历史记忆接口', attrs:[], methods:[
+      {vis:'+',name:'add',params:'ChatClientRequest',ret:'void',paramRefs:['chat-client-request']},
+      {vis:'+',name:'get',params:'ChatClientRequest',ret:'List<Message>',paramRefs:['chat-client-request','message']},
+    ], extends:[], implements:[], assoc:[
+      {to:'chat-memory-repository',field:'repository'},
+      {to:'message',field:'messages'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'message-window-chat-memory', name:'MessageWindowChatMemory', cn:'窗口记忆(默认)', type:'class',
+    desc:'默认实现(窗口 20 条，保留 system)', attrs:[], methods:[
+      {vis:'+',name:'add',params:'ChatClientRequest',ret:'void',paramRefs:['chat-client-request']},
+    ], extends:[], implements:['chat-memory'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'chat-memory-repository', name:'ChatMemoryRepository', cn:'记忆存储', type:'interface',
+    desc:'记忆持久化接口', attrs:[], methods:[
+      {vis:'+',name:'add',params:'List<Message>',ret:'void',paramRefs:['message']},
+      {vis:'+',name:'get',params:'String',ret:'List<Message>',paramRefs:['message']},
+    ], extends:[], implements:[], assoc:[{to:'message',field:'messages'}], aggr:[], comp:[], deps:[] },
+
+  { id:'in-memory-chat-memory-repository', name:'InMemoryChatMemoryRepository', cn:'内存存储(代表)', type:'class',
+    desc:'ChatMemoryRepository 默认实现', attrs:[], methods:[],
+    extends:[], implements:['chat-memory-repository'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── Structured Output 模块 ── */
+  { id:'converter', name:'Converter<S,T>', cn:'转换器', type:'interface',
+    desc:'Spring 转换接口', attrs:[], methods:[
+      {vis:'+',name:'convert',params:'S',ret:'T'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'format-provider', name:'FormatProvider', cn:'格式提供', type:'interface',
+    desc:'提供格式指令 getFormat()', attrs:[], methods:[
+      {vis:'+',name:'getFormat()',params:'',ret:'String'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'structured-output-converter', name:'StructuredOutputConverter<T>', cn:'结构化输出', type:'interface',
+    desc:'转换 String -> T，并给格式指令', attrs:[], methods:[
+      {vis:'+',name:'convert',params:'String',ret:'T'},
+      {vis:'+',name:'getFormat()',params:'',ret:'String'},
+    ], extends:[], implements:['converter','format-provider'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'bean-output-converter', name:'BeanOutputConverter<T>', cn:'Bean 输出(代表)', type:'class',
+    desc:'StructuredOutputConverter 默认实现(JSON Schema)', attrs:[], methods:[
+      {vis:'+',name:'convert',params:'String',ret:'T'},
+    ], extends:[], implements:['structured-output-converter'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── ETL 模块 ── */
+  { id:'document-reader', name:'DocumentReader', cn:'文档读取', type:'interface',
+    desc:'Supplier<List<Document>>，read()', attrs:[], methods:[
+      {vis:'+',name:'read()',params:'',ret:'List<Document>',paramRefs:['document']},
+    ], extends:[], implements:[], assoc:[{to:'document',field:'documents'}], aggr:[], comp:[], deps:[] },
+
+  { id:'page-pdf-document-reader', name:'PagePdfDocumentReader', cn:'PDF 读取(代表)', type:'class',
+    desc:'DocumentReader 默认实现之一', attrs:[], methods:[
+      {vis:'+',name:'read()',params:'',ret:'List<Document>',paramRefs:['document']},
+    ], extends:[], implements:['document-reader'], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'document-transformer', name:'DocumentTransformer', cn:'文档转换', type:'interface',
+    desc:'Function<List<Document>,List<Document>>', attrs:[], methods:[
+      {vis:'+',name:'transform',params:'List<Document>',ret:'List<Document>',paramRefs:['document']},
+    ], extends:[], implements:[], assoc:[{to:'document',field:'documents'}], aggr:[], comp:[], deps:[] },
+
+  { id:'text-splitter', name:'TextSplitter', cn:'文本切分(抽象)', type:'abstract',
+    desc:'DocumentTransformer 抽象基类', attrs:[], methods:[
+      {vis:'#',name:'apply',params:'List<Document>',ret:'List<Document>',paramRefs:['document']},
+    ], extends:['document-transformer'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'token-text-splitter', name:'TokenTextSplitter', cn:'Token 切分(代表)', type:'class',
+    desc:'TextSplitter 默认实现(CL100K_BASE)', attrs:[], methods:[
+      {vis:'+',name:'apply',params:'List<Document>',ret:'List<Document>',paramRefs:['document']},
+    ], extends:['text-splitter'], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  /* ── Evaluation 模块 ── */
+  { id:'evaluator', name:'Evaluator', cn:'评估器', type:'interface',
+    desc:'@FunctionalInterface，评估响应', attrs:[], methods:[
+      {vis:'+',name:'evaluate',params:'EvaluationRequest',ret:'EvaluationResponse',paramRefs:['evaluation-request','evaluation-response']},
+    ], extends:[], implements:[], assoc:[
+      {to:'evaluation-request',field:'request'},
+      {to:'evaluation-response',field:'response'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'relevancy-evaluator', name:'RelevancyEvaluator', cn:'相关性评估(代表)', type:'class',
+    desc:'Evaluator 默认实现(用 LLM 评估)', attrs:[], methods:[
+      {vis:'+',name:'evaluate',params:'EvaluationRequest',ret:'EvaluationResponse',paramRefs:['evaluation-request','evaluation-response']},
+    ], extends:[], implements:['evaluator'], assoc:[
+      {to:'chat-client-builder',field:'builder'},
+    ], aggr:[], comp:[], deps:[] },
+
+  { id:'evaluation-request', name:'EvaluationRequest', cn:'评估请求', type:'class',
+    desc:'userText/dataList/responseContent', attrs:[], methods:[
+      {vis:'+',name:'userText()',params:'',ret:'String'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+
+  { id:'evaluation-response', name:'EvaluationResponse', cn:'评估响应', type:'class',
+    desc:'含 isPass()', attrs:[], methods:[
+      {vis:'+',name:'isPass()',params:'',ret:'boolean'},
+    ], extends:[], implements:[], assoc:[], aggr:[], comp:[], deps:[] },
+];
+
+/* ════════════════════════════════════════════════
+   索引 + 关系展开（每个类记录自己的上下游）
+   ════════════════════════════════════════════════ */
+const byId = {};
+CLASSES.forEach(c => byId[c.id] = c);
+// 关系集合（供渲染遍历）
+const RELATIONS = [];
+CLASSES.forEach(c => {
+  const push = (to, kind, field, viaDep) => {
+    if (byId[to]) RELATIONS.push({ from:c.id, to, kind, field, viaDep:!!viaDep });
+  };
+  (c.extends||[]).forEach(p => push(p,'generalization'));
+  (c.implements||[]).forEach(p => push(p,'realization'));
+  (c.assoc||[]).forEach(r => push(r.to,'association',r.field));
+  (c.aggr||[]).forEach(r => push(r.to,'aggregation',r.field));
+  (c.comp||[]).forEach(r => push(r.to,'composition',r.field));
+  (c.deps||[]).forEach(r => push(r.to,'dependency',r.field));
+});
+// 邻接（用于点击高亮）
+const ADJ = {};
+CLASSES.forEach(c => ADJ[c.id] = new Set());
+RELATIONS.forEach(r => { ADJ[r.from].add(r.to); ADJ[r.to].add(r.from); });
+
+/* ════════════════════════════════════════════════
+   关卡 3：渲染类卡片（精确复刻组件效果卡 CSS）
+   ════════════════════════════════════════════════ */
+const world = document.getElementById('world');
+const svg = document.getElementById('edges');
+
+function trClass(type){
+  return { class:'tr-class', interface:'tr-interface', abstract:'tr-abstract',
+           enum:'tr-enum', annotation:'tr-annot', exception:'tr-except' }[type] || 'tr-class';
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function buildCard(c){
+  const el = document.createElement('div');
+  el.className = 'uml-node t-' + c.type + (c.isCore ? ' t-core' : '');
+  el.dataset.id = c.id;
+  let html = '<div class="un-name">';
+  if (c.type==='interface') html += '<div class="un-stereotype">«interface»</div>';
+  else if (c.type==='enum') html += '<div class="un-stereotype">«enum»</div>';
+  else if (c.type==='annotation') html += '<div class="un-stereotype">@Annotation</div>';
+  html += '<div class="un-classname">'+esc(c.name)+'</div>';
+  html += '<div class="un-desc">'+esc(c.cn)+'</div></div>';
+
+  // 属性区
+  html += '<div class="un-separator"></div><div class="un-section un-content">';
+  if (!c.attrs || c.attrs.length===0){
+    html += '<div class="un-attr-line" style="color:#9ca3ab;">— 无字段 —</div>';
+  } else {
+    c.attrs.forEach((a,i) => {
+      const typeHtml = a.isTypeRef
+        ? '<span class="type-ref '+trClass(byId[a.typeRef]?byId[a.typeRef].type:'class')+'" data-target="'+a.typeRef+'">'+esc(a.type.replace(/List<([^>]+)>/,'$1[]'))+'</span>'
+        : esc(a.type);
+      html += '<div class="un-attr-line">'+a.vis+' '+esc(a.name)+': '+typeHtml+'</div>';
+    });
+  }
+  html += '</div>';
+
+  // 方法区
+  html += '<div class="un-separator"></div><div class="un-section un-content">';
+  if (!c.methods || c.methods.length===0){
+    html += '<div class="un-method-line" style="color:#9ca3ab;">— 无方法 —</div>';
+  } else {
+    c.methods.forEach(m => {
+      let params = m.params || '';
+      // 方法参数类型若引用已知类 -> type-ref
+      if (m.paramRefs && m.paramRefs.length){
+        m.paramRefs.forEach(ref => {
+          const rn = byId[ref] ? byId[ref].name : ref;
+          const re = new RegExp('\\b'+rn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');
+          params = params.replace(re, '<span class="type-ref '+trClass(byId[ref]?byId[ref].type:'class')+'" data-target="'+ref+'">'+rn+'</span>');
+        });
+      }
+      html += '<div class="un-method-line">'+m.vis+' '+esc(m.name)+'('+params+')'+(m.ret?' : '+esc(m.ret):'')+'</div>';
+    });
+  }
+  html += '</div>';
+
+  // 描述区
+  html += '<div class="un-separator"></div><div class="un-section un-desc-text">'+esc(c.desc)+'</div>';
+  el.innerHTML = html;
+  return el;
+}
+
+CLASSES.forEach(c => { c._el = buildCard(c); world.appendChild(c._el); });
+
+/* ════════════════════════════════════════════════
+   关卡 4：关系驱动布局（分层 + 森林居中 + 实测高度纵向展开）
+   ════════════════════════════════════════════════ */
+const COL_W = 320, BAND_GAP = 78, MIN_CARD_H = 110;
+function computeLayout(){
+  // 实测每张卡片宽高
+  CLASSES.forEach(c => { c._w = c._el.offsetWidth; c._h = c._el.offsetHeight; });
+  // 分层（longest path）
+  const layer = {};
+  const computeLayer = (id) => {
+    if (layer[id] !== undefined) return layer[id];
+    const c = byId[id];
+    const pars = (c.extends||[]).concat(c.implements||[]).filter(p => byId[p]);
+    if (pars.length === 0){ layer[id] = 0; return 0; }
+    let L = 0;
+    pars.forEach(p => { L = Math.max(L, computeLayer(p) + 1); });
+    layer[id] = L; return L;
+  };
+  CLASSES.forEach(c => computeLayer(c.id));
+  // 子节点映射（extends/implements）
+  const childrenMap = {};
+  CLASSES.forEach(c => childrenMap[c.id] = []);
+  CLASSES.forEach(c => {
+    (c.extends||[]).concat(c.implements||[]).forEach(p => {
+      if (byId[p] && p !== c.id) childrenMap[p].push(c.id);
+    });
+  });
+  // 森林布局：叶子顺序槽位，父居中于子
+  let nextSlot = 0;
+  const visited = new Set();
+  const place = (id) => {
+    if (visited.has(id)) return; visited.add(id);
+    const kids = childrenMap[id].filter(k => !visited.has(k));
+    if (kids.length === 0){ byId[id]._slot = nextSlot++; return; }
+    kids.forEach(k => place(k));
+    const slots = kids.map(k => byId[k]._slot);
+    byId[id]._slot = (Math.min(...slots) + Math.max(...slots)) / 2;
+  };
+  // 根 = 无父节点
+  CLASSES.filter(c => (c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]).length===0)
+         .forEach(c => place(c.id));
+  CLASSES.forEach(c => { if (!visited.has(c.id)) c._slot = nextSlot++; });
+  // 纵向：按层处理，y = max(父.y+父.h+GAP)
+  const order = [...CLASSES].sort((a,b) => layer[a.id]-layer[b.id]);
+  order.forEach(c => {
+    const pars = (c.extends||[]).concat(c.implements||[]).filter(p => byId[p]);
+    let y = 0;
+    pars.forEach(p => {
+      const py = byId[p]._y + byId[p]._h + BAND_GAP;
+      if (py > y) y = py;
+    });
+    c._x = c._slot * COL_W; c._y = y;
+  });
+  // 落位
+  let maxX = 0, maxY = 0;
+  CLASSES.forEach(c => {
+    c._el.style.left = c._x + 'px';
+    c._el.style.top  = c._y + 'px';
+    maxX = Math.max(maxX, c._x + c._w);
+    maxY = Math.max(maxY, c._y + c._h);
+  });
+  world.style.width  = (maxX + 200) + 'px';
+  world.style.height = (maxY + 200) + 'px';
+  svg.setAttribute('width', maxX + 200);
+  svg.setAttribute('height', maxY + 200);
+}
+
+/* ════════════════════════════════════════════════
+   关卡 5：碰撞检测 + 正交 A* 寻路（关系线算法子技能）
+   ════════════════════════════════════════════════ */
+const GRID = 16, MARGIN = 16;
+function buildObstacles(){
+  return CLASSES.map(c => ({ x:c._x, y:c._y, w:c._w, h:c._h }));
+}
+function pointHitsRect(p, r, m=MARGIN){
+  return p.x >= r.x-m && p.x <= r.x+r.w+m && p.y >= r.y-m && p.y <= r.y+r.h+m;
+}
+function pointInRect(p,r){ return p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h; }
+function segIntersectsSeg(p1,p2,p3,p4){
+  const d=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const d1=d(p3,p4,p1),d2=d(p3,p4,p2),d3=d(p1,p2,p3),d4=d(p1,p2,p4);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+function segIntersectsRect(a,b,rct,m=MARGIN){
+  const r={x:rct.x-m,y:rct.y-m,w:rct.w+2*m,h:rct.h+2*m};
+  if (pointInRect(a,r)||pointInRect(b,r)) return true;
+  const cs=[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.h},{x:r.x,y:r.y+r.h}];
+  for (let i=0;i<4;i++) if (segIntersectsSeg(a,b,cs[i],cs[(i+1)%4])) return true;
+  return false;
+}
+function pathCollides(path, obstacles, m=MARGIN){
+  for (let i=0;i<path.length-1;i++)
+    for (const ob of obstacles)
+      if (segIntersectsRect(path[i],path[i+1],ob,m)) return true;
+  return false;
+}
+class MinHeap{
+  constructor(){ this.a=[]; }
+  empty(){ return this.a.length===0; }
+  push(item,pri){ this.a.push({item,pri}); this._up(this.a.length-1); }
+  pop(){ const t=this.a[0],last=this.a.pop(); if(this.a.length){this.a[0]=last;this._down(0);} return t.item; }
+  _up(i){ while(i>0){ const p=(i-1)>>1; if(this.a[p].pri<=this.a[i].pri)break; [this.a[p],this.a[i]]=[this.a[i],this.a[p]]; i=p; } }
+  _down(i){ const n=this.a.length; while(true){ let l=2*i+1,r=2*i+2,s=i;
+    if(l<n&&this.a[l].pri<this.a[s].pri)s=l; if(r<n&&this.a[r].pri<this.a[s].pri)s=r;
+    if(s===i)break; [this.a[s],this.a[i]]=[this.a[i],this.a[s]]; i=s; } }
+}
+function buildGrid(worldW, worldH, obstacles, m=MARGIN){
+  const cols=Math.ceil(worldW/GRID), rows=Math.ceil(worldH/GRID);
+  const blocked=new Uint8Array(cols*rows);
+  obstacles.forEach(ob=>{
+    const c0=Math.floor((ob.x-m)/GRID), c1=Math.ceil((ob.x+ob.w+m)/GRID);
+    const r0=Math.floor((ob.y-m)/GRID), r1=Math.ceil((ob.y+ob.h+m)/GRID);
+    for(let r=Math.max(0,r0);r<Math.min(rows,r1);r++)
+      for(let c=Math.max(0,c0);c<Math.min(cols,c1);c++) blocked[r*cols+c]=1;
+  });
+  return {cols,rows,blocked};
+}
+function aStar(grid, start, end){
+  const {cols,rows,blocked}=grid;
+  const toIdx=(c,r)=>r*cols+c;
+  const idxS=toIdx(start.c,start.r), idxE=toIdx(end.c,end.r);
+  const g=new Map(), f=new Map(), came=new Map(), dir=new Map(), open=new MinHeap();
+  const h=(c,r)=>Math.abs(c-end.c)+Math.abs(r-end.r);
+  g.set(idxS,0); f.set(idxS,h(start.c,start.r)); open.push(idxS,f.get(idxS));
+  const neigh=[[1,0],[-1,0],[0,1],[0,-1]];
+  let expanded=0;
+  while(!open.empty()){
+    if(expanded++>60000) break;
+    const cur=open.pop(); if(cur===idxE) break;
+    const cc=cur%cols, cr=Math.floor(cur/cols);
+    for(const [dc,dr] of neigh){
+      const nc=cc+dc, nr=cr+dr;
+      if(nc<0||nr<0||nc>=cols||nr>=rows) continue;
+      const nIdx=toIdx(nc,nr); if(blocked[nIdx]) continue;
+      const turn=(dir.get(cur)!==undefined && dir.get(cur)!==dc+','+dr)?2:0;
+      const t=g.get(cur)+1+turn;
+      if(!g.has(nIdx)||t<g.get(nIdx)){
+        g.set(nIdx,t); f.set(nIdx,t+h(nc,nr)); came.set(nIdx,cur); dir.set(nIdx,dc+','+dr);
+        open.push(nIdx,f.get(nIdx));
+      }
+    }
+  }
+  if(!came.has(idxE)&&idxE!==idxS) return null;
+  const path=[]; let cur=idxE;
+  while(cur!==undefined){ const c=cur%cols,r=Math.floor(cur/cols);
+    path.push({x:c*GRID+GRID/2,y:r*GRID+GRID/2}); if(cur===idxS)break; cur=came.get(cur); }
+  return path.reverse();
+}
+function snapToGrid(p, grid){
+  let c=Math.round(p.x/GRID), r=Math.round(p.y/GRID);
+  c=Math.max(0,Math.min(grid.cols-1,c)); r=Math.max(0,Math.min(grid.rows-1,r));
+  if(!grid.blocked[r*grid.cols+c]) return {c,r};
+  for(let rad=1;rad<40;rad++){
+    for(let dr=-rad;dr<=rad;dr++) for(let dc=-rad;dc<=rad;dc++){
+      const nc=c+dc, nr=r+dr;
+      if(nc<0||nr<0||nc>=grid.cols||nr>=grid.rows) continue;
+      if(!grid.blocked[nr*grid.cols+nc]) return {c:nc,r:nr};
+    }
+  }
+  return {c,r};
+}
+function heuristicPath(s,e){
+  if (Math.abs(e.x-s.x) > Math.abs(e.y-s.y))
+    return [s,{x:e.x,y:s.y},e];
+  return [s,{x:s.x,y:e.y},e];
+}
+function simplify(path){
+  if(path.length<=2) return path;
+  const out=[path[0]];
+  for(let i=1;i<path.length-1;i++){
+    const a=out[out.length-1], b=path[i], c=path[i+1];
+    if(!((a.x===b.x&&b.x===c.x)||(a.y===b.y&&b.y===c.y))) out.push(b);
+  }
+  out.push(path[path.length-1]); return out;
+}
+let GRID_CACHE=null;
+function routeRelation(s,e,obstacles,useAstar=true){
+  const hp=heuristicPath(s,e);
+  if(!pathCollides(hp,obstacles)) return simplify(hp);
+  if(!useAstar) return simplify(hp);
+  if(!GRID_CACHE){
+    GRID_CACHE=buildGrid(parseFloat(world.style.width), parseFloat(world.style.height), obstacles, MARGIN);
+  }
+  const sc=snapToGrid(s,GRID_CACHE), ec=snapToGrid(e,GRID_CACHE);
+  const ap=aStar(GRID_CACHE,sc,ec);
+  return ap? simplify(ap) : simplify(hp);
+}
+
+/* ── 锚点计算（UMLLayoutConnector 思路，世界坐标） ── */
+function nameRegionPoints(c){
+  const nameEl=c._el.querySelector('.un-name');
+  const x=c._x, y=c._y, w=c._w;
+  const nt=nameEl.offsetTop, nh=nameEl.offsetHeight;
+  return {
+    top:{x:x+w/2, y:y+nt},
+    bottom:{x:x+w/2, y:y+nt+nh},
+    cardBottom:{x:x+w/2, y:y+c._h},
+    left:{x:x, y:y+nt+nh/2},
+    right:{x:x+w, y:y+nt+nh/2},
+  };
+}
+function typeRefAnchor(c, targetId){
+  const span=c._el.querySelector('.type-ref[data-target="'+targetId+'"]');
+  if(!span) return null;
+  return { x:c._x+span.offsetLeft+span.offsetWidth, y:c._y+span.offsetTop+span.offsetHeight/2 };
+}
+function bestNamePoint(c, start){
+  const pts=nameRegionPoints(c);
+  const cand=[pts.top,pts.bottom,pts.left,pts.right];
+  let best=cand[0], bd=Infinity;
+  cand.forEach(p=>{ const d=Math.hypot(p.x-start.x,p.y-start.y); if(d<bd){bd=d;best=p;} });
+  return best;
+}
+
+/* ════════════════════════════════════════════════
+   绘制所有关系线
+   ════════════════════════════════════════════════ */
+function drawEdges(useAstar=true){
+  // 清除旧线（保留 defs）
+  [...svg.querySelectorAll('.edge,.edge-label')].forEach(n=>n.remove());
+  const obstacles=buildObstacles();
+  RELATIONS.forEach(r=>{
+    const from=byId[r.from], to=byId[r.to];
+    let s=null, e=null;
+    if(r.kind==='generalization'||r.kind==='realization'){
+      s=nameRegionPoints(from).top;
+      e=nameRegionPoints(to).cardBottom;
+    } else {
+      s=typeRefAnchor(from, r.to);
+      if(!s){ // 兜底：字段无 type-ref（如方法参数未渲染）则用类名区
+        s=nameRegionPoints(from).right;
+      }
+      e=bestNamePoint(to, s);
+    }
+    const path=routeRelation(s,e,obstacles,useAstar);
+    const poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    poly.setAttribute('points', path.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+    poly.setAttribute('class','edge'+(r.kind==='realization'||r.kind==='dependency'?' dashed':'')+(from.isCore||to.isCore?' edge-core':''));
+    // marker
+    if(r.kind==='generalization'||r.kind==='realization'){
+      poly.setAttribute('marker-end','url(#triHollow)');
+    } else if(r.kind==='association'||r.kind==='dependency'){
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    } else if(r.kind==='aggregation'){
+      poly.setAttribute('marker-start','url(#diaEmpty)');
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    } else if(r.kind==='composition'){
+      poly.setAttribute('marker-start','url(#diaSolid)');
+      poly.setAttribute('marker-end','url(#arrowSolid)');
+    }
+    poly.dataset.from=r.from; poly.dataset.to=r.to; poly.dataset.kind=r.kind;
+    svg.appendChild(poly);
+  });
+}
+
+/* ════════════════════════════════════════════════
+   交互平台：缩放 / 平移 / 拖拽 / 搜索 / 折叠 / 高亮
+   ════════════════════════════════════════════════ */
+let scale=0.65, tx=40, ty=70;
+const viewport=document.getElementById('viewport');
+function applyTransform(){
+  world.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
+}
+function zoomAt(mx,my,factor){
+  const wx=(mx-tx)/scale, wy=(my-ty)/scale;
+  scale=Math.max(0.2,Math.min(2.5,scale*factor));
+  tx=mx-wx*scale; ty=my-wy*scale; applyTransform();
+}
+viewport.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=viewport.getBoundingClientRect();
+  zoomAt(e.clientX-rect.left, e.clientY-rect.top, e.deltaY<0?1.12:0.89);
+},{passive:false});
+
+// 平移
+let panning=false, panSX=0, panSY=0, panTX=0, panTY=0;
+viewport.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.uml-node')) return; // 点卡片不平移
+  clearSelect(); selected=null;
+  panning=true; viewport.classList.add('panning');
+  panSX=e.clientX; panSY=e.clientY; panTX=tx; panTY=ty;
+  viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener('pointermove',e=>{
+  if(panning){ tx=panTX+(e.clientX-panSX); ty=panTY+(e.clientY-panSY); applyTransform(); }
+});
+viewport.addEventListener('pointerup',e=>{ panning=false; viewport.classList.remove('panning'); });
+
+// 节点拖拽
+let dragNode=null, dragOffX=0, dragOffY=0, dragMoved=false;
+world.addEventListener('pointerdown',e=>{
+  const node=e.target.closest('.uml-node'); if(!node) return;
+  e.stopPropagation();
+  dragNode=node; dragMoved=false;
+  const id=node.dataset.id; const c=byId[id];
+  dragOffX=(e.clientX - viewport.getBoundingClientRect().left - tx)/scale - c._x;
+  dragOffY=(e.clientY - viewport.getBoundingClientRect().top  - ty)/scale - c._y;
+  node.classList.add('dragging');
+  node.setPointerCapture(e.pointerId);
+});
+world.addEventListener('pointermove',e=>{
+  if(!dragNode) return;
+  dragMoved=true;
+  const id=dragNode.dataset.id; const c=byId[id];
+  c._x=(e.clientX - viewport.getBoundingClientRect().left - tx)/scale - dragOffX;
+  c._y=(e.clientY - viewport.getBoundingClientRect().top  - ty)/scale - dragOffY;
+  c._el.style.left=c._x+'px'; c._el.style.top=c._y+'px';
+  // 仅重绘与该节点相关的线（拖拽中快速启发式）
+  redrawEdgesFor(id, false);
+});
+world.addEventListener('pointerup',e=>{
+  if(!dragNode) return;
+  dragNode.classList.remove('dragging');
+  const wasDrag=dragMoved;
+  if(wasDrag){ GRID_CACHE=null; drawEdges(true); } // 拖拽结束用 A* 精修
+  dragNode=null; dragMoved=false;
+  if(!wasDrag){ const t=e.target.closest('.uml-node'); if(t) toggleSelect(t.dataset.id); }
+});
+
+function redrawEdgesFor(id, useAstar){
+  const obstacles=buildObstacles();
+  [...svg.querySelectorAll('.edge')].forEach(poly=>{
+    if(poly.dataset.from!==id && poly.dataset.to!==id) return;
+    const r=RELATIONS.find(x=>x.from===poly.dataset.from&&x.to===poly.dataset.to&&x.kind===poly.dataset.kind);
+    if(!r) return;
+    const from=byId[r.from], to=byId[r.to];
+    let s,e;
+    if(r.kind==='generalization'||r.kind==='realization'){ s=nameRegionPoints(from).top; e=nameRegionPoints(to).cardBottom; }
+    else { s=typeRefAnchor(from,r.to)||nameRegionPoints(from).right; e=bestNamePoint(to,s); }
+    const path=routeRelation(s,e,obstacles,useAstar);
+    poly.setAttribute('points', path.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
+  });
+}
+
+// 点击高亮关联
+let selected=null;
+function toggleSelect(id){
+  if(selected===id){ clearSelect(); selected=null; return; }
+  clearSelect(); selected=id;
+  ADJ[id].forEach(nid=> byId[nid]._el.classList.add('rel-hl'));
+  byId[id]._el.classList.add('rel-hl');
+  svg.querySelectorAll('.edge').forEach(p=>{
+    if(p.dataset.from===id||p.dataset.to===id) p.classList.add('hl');
+  });
+}
+function clearSelect(){
+  CLASSES.forEach(c=>c._el.classList.remove('rel-hl'));
+  svg.querySelectorAll('.edge.hl').forEach(p=>p.classList.remove('hl'));
+}
+
+// 搜索
+const searchInput=document.getElementById('search');
+searchInput.addEventListener('input',()=>{
+  const q=searchInput.value.trim().toLowerCase();
+  CLASSES.forEach(c=>{
+    c._el.classList.remove('search-hit','search-miss');
+    if(q && !(c.name.toLowerCase().includes(q)||c.cn.toLowerCase().includes(q))) c._el.classList.add('search-miss');
+    else if(q) c._el.classList.add('search-hit');
+  });
+});
+
+// 折叠 / 展开
+let folded=false;
+document.getElementById('btnFold').addEventListener('click',()=>{
+  folded=true; CLASSES.forEach(c=>c._el.classList.add('folded')); relayoutAfterFold();
+});
+document.getElementById('btnExpand').addEventListener('click',()=>{
+  folded=false; CLASSES.forEach(c=>c._el.classList.remove('folded')); relayoutAfterFold();
+});
+function relayoutAfterFold(){
+  // 重新实测高度
+  CLASSES.forEach(c=>{ c._h=c._el.offsetHeight; });
+  // 纵向重排（x 不变）
+  const layer={};
+  const cl=(id)=>{ if(layer[id]!==undefined)return layer[id];
+    const c=byId[id]; const pars=(c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]);
+    let L=0; pars.forEach(p=>L=Math.max(L,cl(p)+1)); layer[id]=L; return L; };
+  CLASSES.forEach(c=>cl(c.id));
+  const order=[...CLASSES].sort((a,b)=>layer[a.id]-layer[b.id]);
+  order.forEach(c=>{
+    const pars=(c.extends||[]).concat(c.implements||[]).filter(p=>byId[p]);
+    let y=0; pars.forEach(p=>{ const py=byId[p]._y+byId[p]._h+BAND_GAP; if(py>y)y=py; });
+    c._y=y; c._el.style.top=c._y+'px';
+  });
+  let maxY=0; CLASSES.forEach(c=>maxY=Math.max(maxY,c._y+c._h));
+  world.style.height=(maxY+200)+'px'; svg.setAttribute('height',maxY+200);
+  GRID_CACHE=null; drawEdges(true);
+}
+
+// 缩放按钮
+document.getElementById('btnZoomIn').addEventListener('click',()=>zoomAt(viewport.clientWidth/2,viewport.clientHeight/2,1.15));
+document.getElementById('btnZoomOut').addEventListener('click',()=>zoomAt(viewport.clientWidth/2,viewport.clientHeight/2,0.87));
+document.getElementById('btnReset').addEventListener('click',()=>{ scale=0.65; tx=40; ty=70; applyTransform(); });
+document.getElementById('legClose').addEventListener('click',()=>document.getElementById('legend').style.display='none');
+
+/* ════════════════════════════════════════════════
+   启动
+   ════════════════════════════════════════════════ */
+function init(){
+  computeLayout();
+  GRID_CACHE=null;
+  drawEdges(true);
+  applyTransform();
+  document.getElementById('stats').textContent =
+    '类节点 '+CLASSES.length+' 个 · 关系线 '+RELATIONS.length+' 条';
+}
+// 等字体/布局稳定后渲染（保证 offset 测量准确）
+if(document.readyState==='complete') setTimeout(init,60);
+else window.addEventListener('load',()=>setTimeout(init,60));
+</script>
+</body>
+</html>

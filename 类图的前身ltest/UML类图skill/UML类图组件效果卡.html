@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML 类图组件效果卡 — 全类型 × 全状态 × 全关系</title>
+<style>
+/* ════════════════════════════════════════════════
+   全局与排版
+   ════════════════════════════════════════════════ */
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background:#eef1f5; color:#1f2937; line-height:1.6;
+  padding:32px 16px 80px;
+}
+h1 { font-size:24px; font-weight:800; text-align:center; margin-bottom:6px; }
+h2 { font-size:17px; font-weight:700; margin:36px 0 14px; padding-left:12px;
+     border-left:4px solid #3b82f6; }
+h3 { font-size:14px; font-weight:600; margin:18px 0 10px; color:#4b5563; }
+p.note { font-size:13px; color:#6b7280; max-width:900px; margin:0 auto 20px;
+         text-align:center; }
+
+.container { max-width:1100px; margin:0 auto; }
+.row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.col { flex:0 0 auto; }
+
+/* ════════════════════════════════════════════════
+   类节点组件（核心）
+   ════════════════════════════════════════════════ */
+.uml-node {
+  display:inline-flex; flex-direction:column;
+  border-radius:5px; overflow:hidden;
+  background:#fff; min-width:170px;
+  transition:box-shadow .15s;
+}
+.uml-node:hover { box-shadow:0 4px 16px rgba(0,0,0,.10); }
+
+/* ─── 名称栏 ─── */
+.un-name {
+  padding:7px 10px 5px; text-align:center;
+  border-bottom:1.5px solid inherit; /* 继承父级 border-color */
+}
+.un-stereotype {
+  font-size:10px; color:#999999; letter-spacing:.5px;
+  line-height:1.3;
+}
+.un-classname {
+  font-size:15px; font-weight:700; color:#000000;
+  line-height:1.35; margin-top:1px;
+}
+.un-desc {
+  font-size:15px; color:#374151; font-weight:400;
+  line-height:1.35; margin-top:1px;
+}
+
+/* ─── 属性区 / 方法区 / 描述区 ─── */
+.un-section {
+  padding:0; position:relative;
+  /* 高度由内容撑开，不设固定高度 */
+}
+.un-separator {
+  height:0; border-top:1px solid #d1d5db; margin:0;
+}
+/* 空区域最小 10px + 可见分隔线 */
+.un-section-empty {
+  min-height:10px; padding:0;
+}
+
+.un-content {
+  padding:5px 9px; font-size:12.5px;
+  font-family:"SF Mono","Cascadia Code","Consolas",monospace;
+  line-height:1.75; color:#374151;
+}
+.un-content .un-attr-line,
+.un-content .un-method-line {
+  white-space:nowrap;
+}
+.un-desc-text {
+  padding:5px 10px; font-size:13px; color:#6b7280;
+  line-height:1.5;
+}
+
+/* ─── 字段内的类型引用框 ─── */
+.type-ref {
+  display:inline-block; padding:0 4px; border-radius:3px;
+  font-size:11.5px; font-weight:600; white-space:nowrap;
+  vertical-align:baseline; line-height:1.6;
+  cursor:default; border:1.2px solid transparent;
+}
+/* 按被引用类型的边框色着色 */
+.tr-class    { border-color:#1e40af; color:#1e40af; background:#eff6ff; }
+.tr-interface{ border-color:#16a34a; color:#16a34a; background:#f0fdf4; }
+.tr-abstract { border-color:#60a5fa; color:#2563eb; background:#eff6ff; }
+.tr-enum     { border-color:#7c3aed; color:#7c3aed; background:#f5f3ff; }
+.tr-annot    { border-color:#f59e0b; color:#d97706; background:#fffbeb; }
+.tr-except   { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+
+
+/* ════════════════════════════════════════════════
+   7 种类型配色（边框 + 填充 + 文字色）
+   ════════════════════════════════════════════════ */
+.t-class     { border:2px solid #1e40af; }
+.t-class .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-class .un-classname { color:#1e40af; }
+
+.t-interface { border:2px solid #16a34a; }
+.t-interface .un-name { background:#f0fdf4; border-bottom-color:#86efac; }
+.t-interface .un-classname { color:#16a34a; }
+
+.t-abstract  { border:2px solid #60a5fa; }
+.t-abstract .un-name { background:#eff6ff; border-bottom-color:#93c5fd; }
+.t-abstract .un-classname { color:#2563eb; font-style:italic; }
+
+.t-enum      { border:2.5px solid #7c3aed; }
+.t-enum .un-name { background:#f5f3ff; border-bottom-color:#c4b5fd; }
+.t-enum .un-classname { color:#7c3aed; }
+
+.t-annot     { border:2.5px solid #f59e0b; }
+.t-annot .un-name { background:#fffbeb; border-bottom-color:#fde68a; }
+.t-annot .un-classname { color:#d97706; }
+
+.t-except    { border:2.5px solid #dc2626; }
+.t-except .un-name { background:#fef2f2; border-bottom-color:#fecaca; }
+.t-except .un-classname { color:#dc2626; }
+
+/* 核心类叠加 */
+.t-core {
+  box-shadow:
+    0 0 0 3px rgba(245,158,11,.35),
+    0 0 14px 3px rgba(245,158,11,.18);
+}
+.t-core .un-classname { color:#b45309 !important; }
+
+
+/* ════════════════════════════════════════════════
+   关系线 SVG 区域
+   ════════════════════════════════════════════════ */
+.rel-demo {
+  position:relative; width:100%; min-height:280px;
+  background:transparent; margin:12px 0;
+}
+.rel-demo svg { width:100%; height:auto; display:block; overflow:visible; }
+.rel-label { font-size:11px; fill:#4b5563; font-weight:600; }
+
+
+/* ════════════════════════════════════════════════
+   标签/标注
+   ════════════════════════════════════════════════ */
+.tag {
+  display:inline-block; font-size:11px; padding:2px 8px;
+  border-radius:99px; font-weight:600; letter-spacing:.3px;
+}
+.tag-blue  { background:#dbeafe; color:#1e40af; }
+.tag-green { background:#dcfce7; color:#16a34a; }
+.tag-gray  { background:#f3f4f6; color:#6b7280; }
+.caption {
+  font-size:12px; color:#6b7280; text-align:center;
+  margin-top:6px; line-height:1.45;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🧩 UML 类图组件效果卡</h1>
+<p class="note">全类型 × 展开/折叠/空内容 × 字段类型着色 × 6种关系从字段引出 — 供 AI 参考的精确视觉规范</p>
+
+<!-- ════════════════════════════════════════════════
+     第一部分：7 种类型 — 展开状态（有完整内容）
+     ════════════════════════════════════════════════ -->
+<h2>一、7 种类型 — 完整展开状态</h2>
+
+<div class="row">
+
+<!-- 1. Class -->
+<div class="col">
+  <div class="uml-node t-class">
+    <div class="un-name">
+      <div class="un-classname">Customer</div>
+      <div class="un-desc">客户</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">- id: Long</div>
+      <div class="un-attr-line">- name: String</div>
+      <div class="un-attr_line">- currentOrder: <span class="type-ref tr-class">Order</span></div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ placeOrder()</div>
+      <div class="un-method-line">+ getName(): String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">聚合根实体</div>
+  </div>
+  <div class="caption"><span class="tag tag-blue">Class</span> 边框 #1e40af · 填充 #eff6ff<br>类名 15px 加粗黑</div>
+</div>
+
+<!-- 2. Interface -->
+<div class="col">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line" style="color:#9ca3ab;">— 接口无字段 —</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ prompt(): RequestSpec</div>
+      <div class="un-method-line">+ call(): ResponseSpec</div>
+      <div class="un-method-line">+ stream(): StreamSpec</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Spring AI 2.0 主 API 入口</div>
+  </div>
+  <div class="caption"><span class="tag tag-green">Interface</span> 边框 #16a34a · 填充 #f0fdf4<br>stereotype 10px #999999</div>
+</div>
+
+<!-- 3. Abstract -->
+<div class="col">
+  <div class="uml-node t-abstract">
+    <div class="un-name">
+      <div class="un-classname">AbstractAdvisor</div>
+      <div class="un-desc">抽象顾问基类</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line"># order: int</div>
+      <div class="un-attr-line"># name: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line"># getOrder(): int</div>
+      <div class="un-method-line" style="font-style:italic;color:#6b7280;"># adviseCall(...)</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Advisor 链元素基类</div>
+  </div>
+  <div class="caption"><span class="tag tag-gray">Abstract</span> 边框 #60a5fa · 填充 #eff6ff<br>类名斜体</div>
+</div>
+
+<!-- 4. Enum -->
+<div class="col">
+  <div class="uml-node t-enum">
+    <div class="un-name">
+      <div class="un-stereotype">«enum»</div>
+      <div class="un-classname">OrderStatus</div>
+      <div class="un-desc">订单状态</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">PENDING</div>
+      <div class="un-attr-line">PAID</div>
+      <div class="un-attr-line">SHIPPED</div>
+      <div class="un-attr-line">COMPLETED</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ next(): OrderStatus</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">有限状态值集合</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#ede9fe;color:#7c3aed;">Enum</span> 边框 #7c3aed · 填充 #f5f3ff</div>
+</div>
+
+<!-- 5. Annotation -->
+<div class="col">
+  <div class="uml-node t-annot">
+    <div class="un-name">
+      <div class="un-stereotype">@Annotation</div>
+      <div class="un-classname">@Tool</div>
+      <div class="un-desc">工具注解</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">String description()</div>
+      <div class="un-attr-line">String name() default ""</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <!-- 注解没有方法区，显示为空 -->
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">标记方法为可调用工具</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fef3c7;color:#d97706;">@Annotation</span> 边框 #f59e0b · 填充 #fffbeb</div>
+</div>
+
+<!-- 6. Exception -->
+<div class="col">
+  <div class="uml-node t-except">
+    <div class="un-name">
+      <div class="un-classname">ToolException</div>
+      <div class="un-desc">工具调用异常</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">- toolName: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ getMessage(): String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">工具执行失败时抛出</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fee2e2;color:#dc2626;">Exception</span> 边框 #dc2626 · 填充 #fef2f2</div>
+</div>
+
+<!-- 7. Core (叠加在 Class 上) -->
+<div class="col">
+  <div class="uml-node t-class t-core">
+    <div class="un-name">
+      <div class="un-classname">ChatModel ★</div>
+      <div class="un-desc">底层模型接口</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line"># options: ChatOptions</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ call(): ChatResponse</div>
+      <div class="un-method-line">+ stream(): Flux&lt;ChatResponse&gt;</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">核心抽象 — LLM 调用入口</div>
+  </div>
+  <div class="caption"><span class="tag" style="background:#fef3c7;color:#b45309;">Core ★</span> 琥珀发光叠加<br>不替换类型底色</div>
+</div>
+
+</div><!-- /row -->
+
+
+<!-- ════════════════════════════════════════════════
+     第二部分：折叠 vs 展开（空内容时的 10px 最小高度）
+     ════════════════════════════════════════════════ -->
+<h2>二、折叠 ↔ 展开（含空内容区域的 10px 最小高度）</h2>
+<p class="note">左：折叠态 = 仅名称栏 &nbsp;|&nbsp; 中：全展开但属性/方法/描述均为空 → 各区保留分隔线 + 10px 最小高度 &nbsp;|&nbsp; 右：有内容的正常展开态</p>
+
+<div class="row" style="justify-content:center; gap:48px;">
+
+<!-- 折叠态 -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+  </div>
+  <div class="caption"><b>折叠态</b><br>仅显示名称栏</div>
+</div>
+
+<!-- 全展开 — 空内容（10px min-height） -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface" style="min-width:200px;">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+  </div>
+  <div class="caption"><b>全展开 — 无属性/方法/描述</b><br>每区 10px 最小高度 + 分隔线可见<br>(实际空白区只有 10px，此处放大以便观察)</div>
+</div>
+
+<!-- 正常展开有内容 -->
+<div class="col" style="text-align:center;">
+  <div class="uml-node t-interface">
+    <div class="un-name">
+      <div class="un-stereotype">«interface»</div>
+      <div class="un-classname">ChatClient</div>
+      <div class="un-desc">聊天客户端（主接口）</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line" style="color:#9ca3ab;">— 无公开字段 —</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-method-line">+ prompt(): RequestSpec</div>
+      <div class="un-method-line">+ call(): ResponseSpec</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text">Spring AI 主 API</div>
+  </div>
+  <div class="caption"><b>正常展开 — 有内容</b><br>内容行数自动撑高对应区域</div>
+</div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════════════
+     第三部分：字段内类型引用着色
+     ════════════════════════════════════════════════ -->
+<h2>三、属性区内 — 字段类型引用的边框着色</h2>
+<p class="note">当属性的值类型是另一个类/接口/枚举等时，该类型名用<strong>被引用类型的边框色</strong>包裹。关系线从此字段内部延伸出去。</p>
+
+<div class="row" style="justify-content:center; gap:30px;">
+
+<div class="col">
+  <div class="uml-node t-class">
+    <div class="un-name">
+      <div class="un-classname">Customer</div>
+      <div class="un-desc">客户</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr_line">- currentOrder: <span class="type-ref tr-class">Order</span></div>
+      <div class="un-attr_line">- members: List&lt;<span class="type-ref tr-class">Employee</span>&gt;</div>
+      <div class="un-attr_line">- status: <span class="type-ref tr-enum">OrderStatus</span></div>
+      <div class="un-attr_line">- repo: <span class="type-ref tr-interface">Repository</span></div>
+      <div class="un-attr_line">- text: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-section-empty"></div>
+  </div>
+</div>
+
+<div class="col" style="padding-top:90px;">
+  <table style="font-size:12.5px; border-collapse:collapse; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.08);">
+    <thead><tr style="background:#f9fafb;"><th style="padding:8px 14px;text-align:left;border-bottom:1px solid #e5e7eb;">类型</th><th style="padding:8px 14px;text-align:left;border-bottom:1px solid #e5e7eb;">示例</th></tr></thead>
+    <tbody>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Class 类</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-class">Order</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Interface 接口</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-interface">Repository</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Enum 枚举</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-enum">OrderStatus</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Abstract 抽象</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-abstract">BaseEntity</span></td></tr>
+      <tr><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;">Annotation 注解</td><td style="padding:6px 14px;border-bottom:1px solid #f3f4f6;"><span class="type-ref tr-annot">@Autowired</span></td></tr>
+      <tr><td style="padding:6px 14px;">Exception 异常</td><td style="padding:6px 14px;"><span class="type-ref tr-except">IOException</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+
+
+<!-- ════════════════════════════════════════════════
+     第四部分：6 种关系线 — 从字段级别引出
+     ════════════════════════════════════════════════ -->
+<h2>四、6 种 UML 关系线 — 从属性字段引出</h2>
+<p class="note">关键规则：<b>关系线的起点是属性字段内部的类型框</b>，不是持有该字段的类的外边框。<br>这样在大图中能瞬间追踪到「哪个字段关联了谁」。</p>
+
+<!-- SVG defs: markers for all 6 relationships -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
+<defs>
+  <!-- 空心三角 △ — 用于继承 / 实现 (marker-end) -->
+  <marker id="m-tri-hollow" markerWidth="12" markerHeight="12"
+          refX="11" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1 L11 6 L1 11 Z" fill="#fff" stroke="#374151" stroke-width="1.3"/>
+  </marker>
+  <!-- 实心箭头 ▸ — 用于关联 / 依赖 (marker-end) -->
+  <marker id="m-arrow-solid" markerWidth="10" markerHeight="10"
+          refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1 1 L9 5 L1 9 Z" fill="#374151"/>
+  </marker>
+  <!-- 空心菱形 ◇ — 用于聚合 (marker-start) -->
+  <marker id="m-dia-empty" markerWidth="12" markerHeight="12"
+          refX="1" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+    <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#fff" stroke="#374151" stroke-width="1.3"/>
+  </marker>
+  <!-- 实心菱形 ◆ — 用于组合 (marker-start) -->
+  <marker id="m-dia-solid" markerWidth="12" markerHeight="12"
+          refX="1" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+    <path d="M1 6 L6 1 L11 6 L6 11 Z" fill="#374151" stroke="#374151" stroke-width="1"/>
+  </marker>
+</defs>
+</svg>
+
+
+<!-- ====== 1. 关联 Association (动态渲染版) ====== -->
+<h3>1. 关联 Association — 实线 + 实心箭头 ▸ （从字段类型框引出）</h3>
+<div class="rel-demo" id="rel-demo-assoc" style="position:relative; height:250px; overflow:visible;">
+  <!-- 左侧 Customer 卡片 (DOM 渲染) -->
+  <div class="uml-node t-class" id="assoc-customer" style="position:absolute; left:20px; top:20px; z-index:2;">
+    <div class="un-name">
+      <div class="un-classname">Customer</div>
+      <div class="un-desc">客户</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content">
+      <div class="un-attr-line">- currentOrder: <span class="type-ref tr-class" id="assoc-ref-order">Order</span></div>
+      <div class="un-attr-line">- members: List&lt;<span class="type-ref tr-class" id="assoc-ref-employee">Employee</span>&gt;</div>
+      <div class="un-attr-line">- text: String</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content" style="min-height:10px;"><!-- 空方法区 --></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-desc-text" style="min-height:10px;"><!-- 空描述区 --></div>
+  </div>
+
+  <!-- 右侧 Order 目标卡片 -->
+  <div class="uml-node t-class" id="assoc-target-order" style="position:absolute; left:340px; top:85px; z-index:2;">
+    <div class="un-name">
+      <div class="un-classname" style="color:#1e40af;">Order</div>
+      <div class="un-desc">订单</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content" style="min-height:10px;"><!-- 空属性区 --></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content" style="min-height:10px;"><!-- 空方法区 --></div>
+  </div>
+
+  <!-- 右侧 Employee 目标卡片 -->
+  <div class="uml-node t-class" id="assoc-target-employee" style="position:absolute; left:340px; top:175px; z-index:2;">
+    <div class="un-name">
+      <div class="un-classname" style="color:#1e40af;">Employee</div>
+      <div class="un-desc">雇员</div>
+    </div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content" style="min-height:10px;"><!-- 空属性区 --></div>
+    <div class="un-separator"></div>
+    <div class="un-section un-content" style="min-height:10px;"><!-- 空方法区 --></div>
+  </div>
+
+  <!-- SVG 动态连线层 (overlay) -->
+  <svg id="assoc-svg" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible;">
+    <defs>
+      <marker id="m-arrow-solid-dynamic" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <path d="M1 1 L9 5 L1 9 Z" fill="#374151"/>
+      </marker>
+    </defs>
+  </svg>
+</div>
+<div class="caption">✦ 关联线从 <b>属性字段内的类型框右侧</b> 延伸至目标类节点左侧。<br>
+类型框颜色 = 被引用类型的边框色（Order→深蓝、Employee→深蓝）。<br>
+<small style="color:#9ca3ab;">连线坐标由 UMLLayoutConnector 工具类实时计算，非硬编码。</small></div>
+
+
+<!-- ====== 2. 继承 Generalization ====== -->
+<h3>2. 继承 Generalization — 实线 + 空心三角 △ （子类 → 父类）</h3>
+<div class="rel-demo">
+<svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- 子类 DefaultChatClient -->
+  <g transform="translate(120,115)">
+    <rect x="0" y="0" width="180" height="72" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="180" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="180" y2="42" stroke="#93c5fd"/>
+    <text x="90" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">DefaultChatClient</text>
+    <text x="90" y="35" text-anchor="middle" font-size="15" fill="#374151">默认实现</text>
+    <line x1="0" y1="42" x2="180" y2="42" stroke="#d1d5db"/>
+    <line x1="0" y1="64" x2="180" y2="64" stroke="#d1d5db"/>
+  </g>
+  <!-- 父类 ChatClient (接口) -->
+  <g transform="translate(125,15)">
+    <rect x="0" y="0" width="170" height="62" rx="5" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+    <rect x="0" y="0" width="170" height="44" rx="5" fill="#f0fdf4"/>
+    <line x1="0" y1="44" x2="170" y2="44" stroke="#86efac"/>
+    <text x="85" y="15" text-anchor="middle" font-size="10" fill="#999999">«interface»</text>
+    <text x="85" y="31" text-anchor="middle" font-size="15" font-weight="700" fill="#16a34a">ChatClient</text>
+    <text x="85" y="43" text-anchor="middle" font-size="13" fill="#374151">聊天客户端</text>
+    <line x1="0" y1="44" x2="170" y2="44" stroke="#d1d5db"/>
+    <line x1="0" y1="54" x2="170" y2="54" stroke="#d1d5db"/>
+  </g>
+  <!-- 继承线: 子类中心顶部 → 父类底部中心 -->
+  <line x1="210" y1="112" x2="210" y2="81" stroke="#374151" stroke-width="1.4" marker-end="url(#m-tri-hollow)"/>
+  <text x="228" y="98" class="rel-label">implements</text>
+</svg>
+</div>
+<div class="caption">△ 实线 + 空心三角朝上指向父类/接口。子类 → 父类。</div>
+
+
+<!-- ====== 3. 实现 Realization ====== -->
+<h3>3. 实现 Realization — 虚线 + 空心三角 △ （实现类 → 接口）</h3>
+<div class="rel-demo">
+<svg viewBox="0 0 420 190" xmlns="http://www.w3.org/2000/svg">
+  <!-- PaymentGateway (实现类) -->
+  <g transform="translate(110,105)">
+    <rect x="0" y="0" width="200" height="72" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="200" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="200" y2="42" stroke="#93c5fd"/>
+    <text x="100" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">AlipayGateway</text>
+    <text x="100" y="35" text-anchor="middle" font-size="15" fill="#374151">支付宝网关</text>
+    <line x1="0" y1="42" x2="200" y2="42" stroke="#d1d5db"/>
+    <text x="10" y="59" font-family="monospace" font-size="12" fill="#374151">- appId: String</text>
+    <line x1="0" y1="64" x2="200" y2="64" stroke="#d1d5db"/>
+  </g>
+  <!-- PaymentMethod (接口) -->
+  <g transform="translate(125,12)">
+    <rect x="0" y="0" width="170" height="55" rx="5" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+    <rect x="0" y="0" width="170" height="40" rx="5" fill="#f0fdf4"/>
+    <line x1="0" y1="40" x2="170" y2="40" stroke="#86efac"/>
+    <text x="85" y="15" text-anchor="middle" font-size="10" fill="#999999">«interface»</text>
+    <text x="85" y="31" text-anchor="middle" font-size="15" font-weight="700" fill="#16a34a">PaymentMethod</text>
+    <text x="85" y="43" text-anchor="middle" font-size="13" fill="#374151">支付方式</text>
+    <line x1="0" y1="40" x2="170" y2="40" stroke="#d1d5db"/>
+    <line x1="0" y1="49" x2="170" y2="49" stroke="#d1d5db"/>
+  </g>
+  <!-- 实现虚线 -->
+  <line x1="210" y1="102" x2="210" y2="71" stroke="#374151" stroke-width="1.4"
+        stroke-dasharray="6,3" marker-end="url(#m-tri-hollow)"/>
+  <text x="225" y="89" class="rel-label">implements (虚线)</text>
+</svg>
+</div>
+<div class="caption">△ 虚线(stroke-dasharray) + 空心三角。和继承的区别仅在实线 vs 虚线。</div>
+
+
+<!-- ====== 4. 聚合 Aggregation ====== -->
+<h3>4. 聚合 Aggregation — 实线 + 尾端空心菱形 ◇ + 头端箭头 ▸</h3>
+<div class="rel-demo">
+<svg viewBox="0 0 500 210" xmlns="http://www.w3.org/2000/svg">
+  <!-- Department (整体) -->
+  <g transform="translate(20,25)">
+    <rect x="0" y="0" width="175" height="140" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="175" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="175" y2="42" stroke="#93c5fd"/>
+    <text x="87" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">Department</text>
+    <text x="87" y="36" text-anchor="middle" font-size="15" fill="#374151">部门</text>
+    <line x1="0" y1="42" x2="175" y2="42" stroke="#d1d5db"/>
+    <!-- 属性区 -->
+    <text x="8" y="61" font-family="monospace" font-size="12" fill="#374151">- employees: List&lt;</text>
+    <rect x="106" y="49" width="57" height="17" rx="3" fill="#eff6ff" stroke="#1e40af" stroke-width="1.2"/>
+    <text x="134" y="62" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e40af">Employee</text>
+    <text x="166" y="61" font-family="monospace" font-size="12" fill="#374151">&gt;</text>
+    <line x1="0" y1="75" x2="175" y2="75" stroke="#d1d5db"/>
+    <line x1="0" y1="132" x2="175" y2="132" stroke="#d1d5db"/>
+  </g>
+  <!-- Employee (部分) -->
+  <g transform="translate(320,95)">
+    <rect x="0" y="0" width="145" height="62" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="145" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="145" y2="42" stroke="#93c5fd"/>
+    <text x="72" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">Employee</text>
+    <text x="72" y="36" text-anchor="middle" font-size="15" fill="#374151">雇员</text>
+    <line x1="0" y1="42" x2="145" y2="42" stroke="#d1d5db"/>
+    <line x1="0" y1="54" x2="145" y2="54" stroke="#d1d5db"/>
+  </g>
+  <!-- 聚合线: 从字段框 → Employee, marker-start = 空心菱形 ◇ -->
+  <line x1="163" y1="58" x2="315" y2="118" stroke="#374151" stroke-width="1.4"
+        marker-start="url(#m-dia-empty)" marker-end="url(#m-arrow-solid)"/>
+  <text x="232" y="82" class="rel-label" text-anchor="middle">◇ 整体 → 部分 (可独立)</text>
+</svg>
+</div>
+<div class="caption">◇ 菱形在**整体端（字段侧）**作为 marker-start；箭头在部分侧。<br>◇ 空心表示部分可以独立存在。</div>
+
+
+<!-- ====== 5. 组合 Composition ====== -->
+<h3>5. 组合 Composition — 实线 + 尾端实心菱形 ◆ + 头端箭头 ▸</h3>
+<div class="rel-demo">
+<svg viewBox="0 0 500 210" xmlns="http://www.w3.org/2000/svg">
+  <!-- Order (整体) -->
+  <g transform="translate(20,25)">
+    <rect x="0" y="0" width="175" height="140" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="175" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="175" y2="42" stroke="#93c5fd"/>
+    <text x="87" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">Order</text>
+    <text x="87" y="36" text-anchor="middle" font-size="15" fill="#374151">订单</text>
+    <line x1="0" y1="42" x2="175" y2="42" stroke="#d1d5db"/>
+    <text x="8" y="61" font-family="monospace" font-size="12" fill="#374151">- items: List&lt;</text>
+    <rect x="88" y="49" width="52" height="17" rx="3" fill="#eff6ff" stroke="#1e40af" stroke-width="1.2"/>
+    <text x="114" y="62" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e40af">OrderItem</text>
+    <text x="143" y="61" font-family="monospace" font-size="12" fill="#374151">&gt;</text>
+    <line x1="0" y1="75" x2="175" y2="75" stroke="#d1d5db"/>
+    <line x1="0" y1="132" x2="175" y2="132" stroke="#d1d5db"/>
+  </g>
+  <!-- OrderItem (部分) -->
+  <g transform="translate(320,95)">
+    <rect x="0" y="0" width="145" height="62" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="145" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="145" y2="42" stroke="#93c5fd"/>
+    <text x="72" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">OrderItem</text>
+    <text x="72" y="36" text-anchor="middle" font-size="15" fill="#374151">订单项</text>
+    <line x1="0" y1="42" x2="145" y2="42" stroke="#d1d5db"/>
+    <line x1="0" y1="54" x2="145" y2="54" stroke="#d1d5db"/>
+  </g>
+  <!-- 组合线: 从字段框 → OrderItem, marker-start = 实心菱形 ◆ -->
+  <line x1="140" y1="58" x2="315" y2="118" stroke="#374151" stroke-width="1.4"
+        marker-start="url(#m-dia-solid)" marker-end="url(#m-arrow-solid)"/>
+  <text x="224" y="82" class="rel-label" text-anchor="middle">◆ 整体 → 部分 (不可独立)</text>
+</svg>
+</div>
+<div class="caption">◆ 实心菱形在整体端（字段侧）。和聚合的唯一区别是菱形实心 vs 空心。</div>
+
+
+<!-- ====== 6. 依赖 Dependency ====== -->
+<h3>6. 依赖 Dependency — 虚线 + 实心箭头 ▸ （方法参数/返回值级别）</h3>
+<div class="rel-demo">
+<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- OrderService -->
+  <g transform="translate(20,30)">
+    <rect x="0" y="0" width="185" height="138" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="185" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="185" y2="42" stroke="#93c5fd"/>
+    <text x="92" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">OrderService</text>
+    <text x="92" y="36" text-anchor="middle" font-size="15" fill="#374151">订单服务</text>
+    <line x1="0" y1="42" x2="185" y2="42" stroke="#d1d5db"/>
+    <line x1="0" y1="78" x2="185" y2="78" stroke="#d1d5db"/>
+    <!-- 方法区 -->
+    <text x="8" y="97" font-family="monospace" font-size="12" fill="#374151">+ process(</text>
+    <rect x="63" y="85" width="38" height="17" rx="3" fill="#eff6ff" stroke="#1e40af" stroke-width="1.2"/>
+    <text x="82" y="98" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e40af">Order</text>
+    <text x="103" y="97" font-family="monospace" font-size="12" fill="#374151"> o): void</text>
+    <line x1="0" y1="128" x2="185" y2="128" stroke="#d1d5db"/>
+  </g>
+  <!-- Order -->
+  <g transform="translate(320,70)">
+    <rect x="0" y="0" width="140" height="62" rx="5" fill="#fff" stroke="#1e40af" stroke-width="2"/>
+    <rect x="0" y="0" width="140" height="42" rx="5" fill="#eff6ff"/>
+    <line x1="0" y1="42" x2="140" y2="42" stroke="#93c5fd"/>
+    <text x="70" y="19" text-anchor="middle" font-size="15" font-weight="700" fill="#1e40af">Order</text>
+    <text x="70" y="36" text-anchor="middle" font-size="15" fill="#374151">订单</text>
+    <line x1="0" y1="42" x2="140" y2="42" stroke="#d1d5db"/>
+    <line x1="0" y1="54" x2="140" y2="54" stroke="#d1d5db"/>
+  </g>
+  <!-- 依赖虚线: 从方法参数的类型框 → Order -->
+  <line x1="101" y1="94" x2="315" y2="96" stroke="#374151" stroke-width="1.4"
+        stroke-dasharray="5,3" marker-end="url(#m-arrow-solid)"/>
+  <text x="205" y="86" class="rel-label" text-anchor="middle">- - -> 依赖 (参数/局部变量)</text>
+</svg>
+</div>
+<div class="caption">虚线 + 实心箭头。通常从方法参数/返回值的类型框发出。<br>和关联的区别：虚线 vs 实线；代码里体现为「方法参数」而非「成员变量」。</div>
+
+
+<!-- ════════════════════════════════════════════════
+     第五部分：速查汇总表
+     ════════════════════════════════════════════════ -->
+<h2>五、6 种关系线速查汇总</h2>
+<table style="width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:13.5px;">
+<thead>
+<tr style="background:#f9fafb;">
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">#</th>
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">关系</th>
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">线型</th>
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">起点端 (靠近源)</th>
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">终点端 (靠近目标)</th>
+  <th style="padding:10px 14px;text-align:left;border-bottom:2px solid #e5e7eb;">代码识别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;font-weight:600;">1</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">继承 Generalization</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>实线</code></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">无</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">△ 空心三角</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>extends</code></td>
+</tr>
+<tr style="background:#fafbfc;">
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;font-weight:600;">2</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">实现 Realization</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>虚线</code> dash 6,3</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">无</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">△ 空心三角</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>implements</code></td>
+</tr>
+<tr>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;font-weight:600;">3</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">关联 Association</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>实线</code></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">无</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">▸ 实心箭头</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>成员变量</code> 字段</td>
+</tr>
+<tr style="background:#fafbfc;">
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;font-weight:600;">4</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">聚合 Aggregation</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>实线</code></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">◇ 空心菱形 <b>marker-start</b></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">▸ 实心箭头</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">外部注入(setter/构造)</td>
+</tr>
+<tr>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;font-weight:600;">5</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">组合 Composition</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;"><code>实线</code></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">◆ 实心菱形 <b>marker-start</b></td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">▸ 实心箭头</td>
+  <td style="padding:8px 14px;border-bottom:1px solid #f3f4f6;">内部 <code>new</code> 生死绑定</td>
+</tr>
+<tr style="background:#fafbfc;">
+  <td style="padding:8px 14px;font-weight:600;">6</td>
+  <td style="padding:8px 14px;">依赖 Dependency</td>
+  <td style="padding:8px 14px;"><code>虚线</code> dash 5,3</td>
+  <td style="padding:8px 14px;">无</td>
+  <td style="padding:8px 14px;">▸ 实心箭头</td>
+  <td style="padding:8px 14px;">方法参数 / 返回值 / 局部变量</td>
+</tr>
+</tbody>
+</table>
+
+<br/>
+<div class="tip-bar" style="margin-top:20px;padding:14px 18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;font-size:13px;color:#065f46;line-height:1.7;">
+  💡 <b>核心设计决策：</b><br>
+  ① <b>关系线起点 = 属性/方法参数中的类型框</b>，不是外层类的边框 —— 让读者一眼看出「哪个字段连向哪里」。<br>
+  ② 类型框的颜色 = 被引用类型的边框色（class→深蓝 / interface→绿 / enum→紫 …），形成视觉联动。<br>
+  ③ 所有区域高度由内容撑开（<code>min-height:10px</code> 保底空区可见分隔线），绝不固定像素高度导致溢出。
+</div>
+
+</div><!-- /container -->
+
+<!-- ════════════════════════════════════════════════
+     UMLLayoutConnector 工具类 + 关联关系动态渲染
+     ════════════════════════════════════════════════ -->
+<script>
+/**
+ * UMLLayoutConnector — 精准定位 UML 关系线连接点的工具类
+ *
+ * 核心问题：在 DOM 渲染后，字段类型框(.type-ref) 和 类节点(.uml-node) 的位置
+ * 由浏览器排版决定，无法提前硬编码。本工具类通过 getBoundingClientRect()
+ * 实时计算元素相对于容器的位置，保证连线起点/终点永远精确落在目标元素上。
+ */
+class UMLLayoutConnector {
+
+  // ═════════════════════════════════════════════════
+  //  一、基础坐标获取工具
+  // ═════════════════════════════════════════════════
+
+  /**
+   * 获取元素相对于指定容器的位置矩形。
+   *
+   * 数学原理：
+   *   getBoundingClientRect() 返回元素相对于视口(viewport)的矩形：
+   *   { left, top, right, bottom, width, height }
+   *   减去容器的 viewport 坐标，即得到元素在容器坐标系中的相对位置。
+   *
+   * @param {HTMLElement} el       — 目标元素
+   * @param {HTMLElement} container — 坐标容器（默认 el 的 offsetParent）
+   * @returns {Object} 矩形对象：
+   *   { x, y, w, h, right, bottom, cx, cy }
+   *   x,y     = 左上角相对于容器的坐标
+   *   w,h     = 宽高
+   *   right   = x + w
+   *   bottom  = y + h
+   *   cx,cy   = 中心点 (x + w/2, y + h/2)
+   */
+  static getRect(el, container) {
+    const r = el.getBoundingClientRect();
+    const c = container.getBoundingClientRect();
+    const x = r.left - c.left;
+    const y = r.top - c.top;
+    const w = r.width;
+    const h = r.height;
+    return {
+      x, y, w, h,
+      right:  x + w,
+      bottom: y + h,
+      cx: x + w / 2,
+      cy: y + h / 2
+    };
+  }
+
+  /**
+   * 获取字段类型框(.type-ref)的所有关键点。
+   *
+   * 结构示意图：
+   *   tl ──────── tr
+   *   │  type-ref │  ← 右侧中点 rightMid 就是连线起点
+   *   bl ──────── br
+   *
+   * 对于关联线：起点 = rightMid = (right, cy)
+   *   计算：rightMid.x = rect.right
+   *         rightMid.y = rect.cy
+   *
+   * @param {HTMLElement} typeRefEl — 带 .type-ref 类的元素
+   * @param {HTMLElement} container — 坐标容器
+   * @returns {Object} { tl, tr, bl, br, rightMid, center }
+   */
+  static getTypeRefPoints(typeRefEl, container) {
+    const r = this.getRect(typeRefEl, container);
+    return {
+      tl:       { x: r.x,      y: r.y },      // 左上角
+      tr:       { x: r.right,  y: r.y },      // 右上角
+      bl:       { x: r.x,      y: r.bottom }, // 左下角
+      br:       { x: r.right,  y: r.bottom }, // 右下角
+      rightMid: { x: r.right,  y: r.cy },     // 右侧中点 ★ 关联线起点
+      center:   { x: r.cx,     y: r.cy }      // 中心点
+    };
+  }
+
+  /**
+   * 快捷方法：仅获取类型框的右侧中点（关联线起点）。
+   * @returns {Object} { x, y }
+   */
+  static getTypeRefRightMid(typeRefEl, container) {
+    const pts = this.getTypeRefPoints(typeRefEl, container);
+    return pts.rightMid;
+  }
+
+  /**
+   * 获取类名区域(.un-name)的边框连接点。
+   *
+   * 箭头端通常指向类名区域（因为这是类最"核心"的视觉标识）。
+   * 提供 8 个候选点 + 中心点，供后续最优选择算法使用。
+   *
+   * 示意图：
+   *        top(cx, y)
+   *           ↑
+   *    tl ───────── tr
+   * left ←  name  → right
+   *    bl ───────── br
+   *           ↓
+   *       bottom(cx, bottom)
+   *
+   * @param {HTMLElement} nodeEl — .uml-node 元素
+   * @param {HTMLElement} container — 坐标容器
+   * @returns {Object} { top, bottom, left, right, tl, tr, bl, br, center }
+   */
+  static getClassNameRegionPoints(nodeEl, container) {
+    const nameEl = nodeEl.querySelector('.un-name');
+    if (!nameEl) return null;
+    const r = this.getRect(nameEl, container);
+    return {
+      top:    { x: r.cx,     y: r.y },      // 上边框中点
+      bottom: { x: r.cx,     y: r.bottom }, // 下边框中点
+      left:   { x: r.x,      y: r.cy },     // 左边框中点
+      right:  { x: r.right,  y: r.cy },     // 右边框中点
+      tl:     { x: r.x,      y: r.y },      // 左上
+      tr:     { x: r.right,  y: r.y },      // 右上
+      bl:     { x: r.x,      y: r.bottom }, // 左下
+      br:     { x: r.right,  y: r.bottom }, // 右下
+      center: { x: r.cx,     y: r.cy }      // 中心点
+    };
+  }
+
+  /**
+   * 获取整个类卡片(.uml-node)的外边框连接点。
+   * 用于：从下方连上来时，连接到卡片底部中间点。
+   *
+   * @param {HTMLElement} nodeEl — .uml-node 元素
+   * @param {HTMLElement} container — 坐标容器
+   * @returns {Object} { top, bottom, left, right, tl, tr, bl, br, center }
+   */
+  static getCardBorderPoints(nodeEl, container) {
+    const r = this.getRect(nodeEl, container);
+    return {
+      top:    { x: r.cx,     y: r.y },
+      bottom: { x: r.cx,     y: r.bottom },
+      left:   { x: r.x,      y: r.cy },
+      right:  { x: r.right,  y: r.cy },
+      tl:     { x: r.x,      y: r.y },
+      tr:     { x: r.right,  y: r.y },
+      bl:     { x: r.x,      y: r.bottom },
+      br:     { x: r.right,  y: r.bottom },
+      center: { x: r.cx,     y: r.cy }
+    };
+  }
+
+  /**
+   * 获取卡片底部中间点。
+   * 当连线从下方进入目标卡片时使用。
+   * @returns {Object} { x, y }
+   */
+  static getCardBottomMid(nodeEl, container) {
+    const pts = this.getCardBorderPoints(nodeEl, container);
+    return pts.bottom;
+  }
+
+  // ═════════════════════════════════════════════════
+  //  二、智能连接点选择算法（核心）
+  // ═════════════════════════════════════════════════
+
+  /**
+   * 计算两个矩形之间的最优连接点。
+   *
+   * 算法原理：
+   *   1. 计算源中心到目标中心的向量 (dx, dy)
+   *   2. 比较 |dx| 和 |dy| 的相对大小，判断主导方向
+   *   3. 选择对应方向上的连接点，使连线最短且视觉上最自然
+   *
+   * 决策矩阵：
+   *   ┌─────────────────────┬──────────────────────┐
+   *   │  条件               │  选择结果              │
+   *   ├─────────────────────┼──────────────────────┤
+   *   │ 目标在源右侧 (dx>0) │ 源→right, 目标→left   │
+   *   │ 目标在源左侧 (dx<0) │ 源→left, 目标→right   │
+   *   │ 目标在源下方 (dy>0) │ 源→bottom, 目标→top │
+   *   │ 目标在源上方 (dy<0) │ 源→top, 目标→bottom   │
+   *   │ 对角线 (接近 45°)   │ 选择最近角点          │
+   *   └─────────────────────┴──────────────────────┘
+   *
+   * @param {Object} sourcePoints — 源元素的连接点集合（含 rightMid/left/top/bottom/center）
+   * @param {Object} targetPoints — 目标元素的连接点集合
+   * @param {Object} options — 可覆盖默认行为
+   *   options.sourceAnchor: 'rightMid' | 'right' | 'left' | 'top' | 'bottom' — 强制源锚点
+   *   options.targetAnchor: 'left' | 'right' | 'top' | 'bottom' — 强制目标锚点
+   * @returns {Object} { start: {x,y}, end: {x,y} }
+   */
+  static calculateBestConnection(sourcePoints, targetPoints, options = {}) {
+    const sp = sourcePoints.center || sourcePoints.rightMid || sourcePoints.right || sourcePoints.top;
+    const tp = targetPoints.center || targetPoints.left || targetPoints.top;
+    const dx = tp.x - sp.x;
+    const dy = tp.y - sp.y;
+    const adx = Math.abs(dx);
+    const ady = Math.abs(dy);
+
+    let start, end;
+
+    // 用户强制指定锚点
+    if (options.sourceAnchor && sourcePoints[options.sourceAnchor]) {
+      start = sourcePoints[options.sourceAnchor];
+    }
+    if (options.targetAnchor && targetPoints[options.targetAnchor]) {
+      end = targetPoints[options.targetAnchor];
+    }
+    if (start && end) return { start, end };
+
+    // 自动选择最优锚点
+    if (adx > ady * 1.5) {
+      // 水平主导：目标在源的右侧或左侧
+      if (dx > 0) {
+        start = sourcePoints.rightMid || sourcePoints.right || sourcePoints.tr || sourcePoints.br;
+        end   = targetPoints.left;
+      } else {
+        start = sourcePoints.left || sourcePoints.tl || sourcePoints.bl;
+        end   = targetPoints.right;
+      }
+    } else if (ady > adx * 1.5) {
+      // 垂直主导：目标在源的上方或下方
+      if (dy > 0) {
+        start = sourcePoints.bottom || sourcePoints.bl || sourcePoints.br;
+        end   = targetPoints.top;
+      } else {
+        start = sourcePoints.top || sourcePoints.tl || sourcePoints.tr;
+        end   = targetPoints.bottom;
+      }
+    } else {
+      // 对角线方向：选择最近角点
+      if (dx > 0 && dy > 0) {
+        start = sourcePoints.br || sourcePoints.rightMid || sourcePoints.right || sourcePoints.bottom;
+        end   = targetPoints.tl || targetPoints.left || targetPoints.top;
+      } else if (dx > 0 && dy < 0) {
+        start = sourcePoints.tr || sourcePoints.rightMid || sourcePoints.right || sourcePoints.top;
+        end   = targetPoints.bl || targetPoints.left || targetPoints.bottom;
+      } else if (dx < 0 && dy > 0) {
+        start = sourcePoints.bl || sourcePoints.left || sourcePoints.bottom;
+        end   = targetPoints.tr || targetPoints.right || targetPoints.top;
+      } else {
+        start = sourcePoints.tl || sourcePoints.left || sourcePoints.top;
+        end   = targetPoints.br || targetPoints.right || targetPoints.bottom;
+      }
+    }
+
+    return { start, end };
+  }
+
+  // ═════════════════════════════════════════════════
+  //  三、SVG 绘制工具
+  // ═════════════════════════════════════════════════
+
+  /**
+   * 在 SVG 中绘制一条关系线。
+   *
+   * @param {SVGElement} svg — 目标 SVG 容器
+   * @param {Object} p1 — 起点 { x, y }
+   * @param {Object} p2 — 终点 { x, y }
+   * @param {Object} options — 可选配置
+   *   options.stroke: 描边颜色（默认 #374151）
+   *   options.strokeWidth: 线宽（默认 1.4）
+   *   options.markerEnd: marker-end URL（如 'url(#m-arrow-solid)'）
+   *   options.markerStart: marker-start URL
+   *   options.dash: 虚线模式（如 '6,3'）
+   * @returns {SVGLineElement} 创建的 line 元素
+   */
+  static drawLine(svg, p1, p2, options = {}) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', p1.x);
+    line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x);
+    line.setAttribute('y2', p2.y);
+    line.setAttribute('stroke', options.stroke || '#374151');
+    line.setAttribute('stroke-width', options.strokeWidth || '1.4');
+    if (options.markerEnd)   line.setAttribute('marker-end',   options.markerEnd);
+    if (options.markerStart) line.setAttribute('marker-start', options.markerStart);
+    if (options.dash)        line.setAttribute('stroke-dasharray', options.dash);
+    svg.appendChild(line);
+    return line;
+  }
+
+  /**
+   * 在 SVG 中绘制文本标签。
+   *
+   * @param {SVGElement} svg — 目标 SVG 容器
+   * @param {string} text — 文本内容
+   * @param {number} x — x 坐标
+   * @param {number} y — y 坐标
+   * @param {Object} options — 可选配置
+   *   options.anchor: text-anchor（默认 'middle'）
+   *   options.fontSize: 字号（默认 12）
+   *   options.fill: 文字颜色（默认 #6b7280）
+   *   options.bg: 背景色（如 '#fff' 则自动绘制白色底框防遮挡）
+   * @returns {SVGTextElement} 创建的 text 元素
+   */
+  static drawLabel(svg, text, x, y, options = {}) {
+    if (options.bg) {
+      const approxW = text.length * 6.5 + 6;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', x - approxW / 2);
+      rect.setAttribute('y', y - 12);
+      rect.setAttribute('width', approxW);
+      rect.setAttribute('height', 16);
+      rect.setAttribute('fill', options.bg);
+      rect.setAttribute('rx', 3);
+      svg.appendChild(rect);
+    }
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', x);
+    t.setAttribute('y', y);
+    t.setAttribute('text-anchor', options.anchor || 'middle');
+    t.setAttribute('font-size', options.fontSize || '12');
+    t.setAttribute('fill', options.fill || '#6b7280');
+    t.setAttribute('font-family', 'monospace');
+    t.textContent = text;
+    svg.appendChild(t);
+    return t;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  关联关系 — 动态渲染（使用 UMLLayoutConnector）
+// ═══════════════════════════════════════════════════
+function renderAssociationDemo() {
+  const container = document.getElementById('rel-demo-assoc');
+  const svg = document.getElementById('assoc-svg');
+  if (!container || !svg) return;
+
+  // 1. 获取字段类型框（DOM 中的 .type-ref 元素）
+  const refOrder    = document.getElementById('assoc-ref-order');
+  const refEmployee = document.getElementById('assoc-ref-employee');
+
+  // 2. 获取目标卡片
+  const targetOrder    = document.getElementById('assoc-target-order');
+  const targetEmployee = document.getElementById('assoc-target-employee');
+  if (!refOrder || !refEmployee || !targetOrder || !targetEmployee) return;
+
+  // 3. 计算起点：类型框右侧中点
+  //    调用 UMLLayoutConnector.getTypeRefRightMid() → 返回 { x, y }
+  const startOrder    = UMLLayoutConnector.getTypeRefRightMid(refOrder, container);
+  const startEmployee = UMLLayoutConnector.getTypeRefRightMid(refEmployee, container);
+
+  // 4. 获取目标类名区域的全部连接点
+  const orderPts    = UMLLayoutConnector.getClassNameRegionPoints(targetOrder, container);
+  const employeePts = UMLLayoutConnector.getClassNameRegionPoints(targetEmployee, container);
+
+  // 5. 自动选择最优连接点：目标在源右侧 → 源用 rightMid，目标用 left
+  const connOrder    = UMLLayoutConnector.calculateBestConnection(
+    { rightMid: startOrder, center: startOrder },
+    orderPts,
+    { sourceAnchor: 'rightMid', targetAnchor: 'left' }
+  );
+  const connEmployee = UMLLayoutConnector.calculateBestConnection(
+    { rightMid: startEmployee, center: startEmployee },
+    employeePts,
+    { sourceAnchor: 'rightMid', targetAnchor: 'left' }
+  );
+
+  // 6. 在 SVG 中绘制连线（实线 + 实心箭头）
+  const arrow = 'url(#m-arrow-solid-dynamic)';
+  UMLLayoutConnector.drawLine(svg, connOrder.start,    connOrder.end,    { markerEnd: arrow });
+  UMLLayoutConnector.drawLine(svg, connEmployee.start, connEmployee.end, { markerEnd: arrow });
+
+  // 7. 在连线中点绘制标签
+  const midOrder = {
+    x: (connOrder.start.x + connOrder.end.x) / 2,
+    y: (connOrder.start.y + connOrder.end.y) / 2 - 6
+  };
+  const midEmp = {
+    x: (connEmployee.start.x + connEmployee.end.x) / 2,
+    y: (connEmployee.start.y + connEmployee.end.y) / 2 - 6
+  };
+  UMLLayoutConnector.drawLabel(svg, 'currentOrder → Order',    midOrder.x, midOrder.y, { bg: '#fff' });
+  UMLLayoutConnector.drawLabel(svg, 'members → Employee',      midEmp.x,   midEmp.y,   { bg: '#fff' });
+}
+
+// 页面加载完成后执行渲染（确保 DOM 排版完成）
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderAssociationDemo);
+} else {
+  renderAssociationDemo();
+}
+// 额外延迟 100ms 确保字体渲染后重算一次（更精确）
+setTimeout(renderAssociationDemo, 100);
+</script>
+
+</body>
+</html>

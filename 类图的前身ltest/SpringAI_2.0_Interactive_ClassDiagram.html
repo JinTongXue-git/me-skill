@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring AI 2.0 GA 核心架构 · 交互式类图</title>
+<script src="https://unpkg.com/konva@9.3.6/konva.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0f1117;color:#e0e0e0}
+#app-container{display:flex;width:100%;height:100%}
+#sidebar{width:300px;min-width:280px;max-width:360px;background:linear-gradient(180deg,#161822 0%,#1a1c29 100%);border-right:1px solid #2a2d3a;display:flex;flex-direction:column;z-index:100;box-shadow:4px 0 20px rgba(0,0,0,.4)}
+.sidebar-header{padding:18px 20px;background:#1e2235;border-bottom:1px solid #2a2d3a}
+.sidebar-header h1{font-size:15px;font-weight:700;color:#7c8cff;letter-spacing:.5px;line-height:1.4}
+.sidebar-header h1 span{display:block;font-size:11px;color:#667;font-weight:400;margin-top:3px}
+.sidebar-section{padding:12px 16px;border-bottom:1px solid #22253a}
+.sidebar-section h3{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#556;margin-bottom:8px;font-weight:600}
+#search-input{width:100%;padding:8px 12px;border-radius:6px;border:1px solid #33384d;background:#12141c;color:#c8c8e0;font-size:13px;outline:none;transition:border-color .2s}
+#search-input:focus{border-color:#7c8cff}
+#search-input::placeholder{color:#444a63}
+.layer-toggle{display:flex;align-items:center;gap:8px;padding:5px 8px;cursor:pointer;border-radius:4px;transition:background .15s;user-select:none}
+.layer-toggle:hover{background:rgba(124,140,255,.08)}
+.layer-toggle input[type=checkbox]{accent-color:#7c8cff;width:14px;height:14px}
+.layer-toggle label{font-size:12.5px;color:#99a;cursor:pointer;flex:1}
+.layer-color-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.zoom-controls{display:flex;gap:6px;align-items:center}
+.zoom-btn{width:32px;height:32px;border:1px solid #33384d;border-radius:6px;background:#12141c;color:#99a;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.zoom-btn:hover{border-color:#7c8cff;color:#7c8cff;background:#1a1e2e}
+#zoom-level{font-size:11px;color:#666;min-width:42px;text-align:center}
+.legend-item{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:11.5px;color:#889}
+#detail-panel{flex:1;overflow-y:auto;padding:16px 20px;font-size:13px;line-height:1.65}
+#detail-panel .empty-state{color:#445;text-align:center;padding-top:60px;font-size:13px;line-height:1.8}
+#detail-panel .class-name-en{font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:16px;font-weight:700;color:#7c8cff;margin-bottom:4px}
+#detail-panel .class-name-zh{font-size:13px;color:#aab;margin-bottom:12px}
+#detail-panel .desc-section{margin-bottom:14px}
+#detail-panel .desc-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#556;margin-bottom:4px;font-weight:600}
+#detail-panel .desc-text{color:#b8bac8;font-size:12.5px}
+#detail-panel .attr-list,#detail-panel .method-list{list-style:none;padding:0}
+#detail-panel .attr-list li,#detail-panel .method-list li{font-family:'Cascadia Code','Consolas',monospace;font-size:11.5px;color:#9aa;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#canvas-wrapper{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,#151825 0%,#0f1117 70%),repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.015) 39px,rgba(255,255,255,.015) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.015) 39px,rgba(255,255,255,.015) 40px)}
+#canvas-container{width:100%;height:100%}
+#floating-toolbar{position:absolute;bottom:20px;right:20px;display:flex;gap:6px;z-index:50}
+.floating-btn{width:40px;height:40px;border:1px solid #33384d;border-radius:8px;background:rgba(22,26,42,.92);backdrop-filter:blur(10px);color:#99a;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.floating-btn:hover{border-color:#7c8cff;color:#7c8cff;transform:translateY(-1px)}
+.floating-btn.active{background:#7c8cff;color:#fff;border-color:#7c8cff}
+#tooltip{position:absolute;pointer-events:none;z-index:200;background:rgba(22,26,42,.96);border:1px solid #33384d;border-radius:8px;padding:10px 14px;max-width:320px;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .15s}
+#tooltip .tt-name{font-family:'Cascadia Code','Consolas',monospace;font-size:13px;font-weight:600;color:#7c8cff}
+#tooltip .tt-desc{font-size:11.5px;color:#99a;margin-top:4px;line-height:1.5}
+#minimap{position:absolute;top:16px;right:16px;width:180px;height:120px;border:1px solid #33384d;border-radius:8px;background:rgba(15,17,23,.85);backdrop-filter:blur(8px);z-index:50;overflow:hidden}
+#minimap-canvas{width:100%;height:100%}
+#minimap-viewport{position:absolute;border:1.5px solid #7c8cff;background:rgba(124,140,255,.08);pointer-events:none}
+#loading-overlay{position:fixed;inset:0;background:#0f1117;display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .5s}
+#loading-overlay.hidden{opacity:0;pointer-events:none}
+.loader{text-align:center}
+.loader-spinner{width:40px;height:40px;border:3px solid #22253a;border-top-color:#7c8cff;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{color:#667;font-size:13px}
+#sidebar-toggle{display:none;position:fixed;top:12px;left:12px;z-index:200;width:36px;height:36px;border:1px solid #33384d;border-radius:8px;background:rgba(22,26,42,.9);color:#99a;font-size:16px;cursor:pointer}
+@media(max-width:900px){#sidebar{position:fixed;left:0;top:0;height:100%;transform:translateX(-100%)}#sidebar.open{transform:translateX(0)}#sidebar-toggle{display:flex;align-items:center;justify-content:center}}
+</style>
+</head>
+<body>
+<div id="loading-overlay"><div class="loader"><div class="loader-spinner"></div><div class="loader-text">正在构建 Spring AI 2.0 架构图布...</div></div></div>
+<button id="sidebar-toggle">☰</button>
+<div id="app-container">
+<aside id="sidebar">
+<div class="sidebar-header"><h1>🧠 Spring AI 2.0 GA 核心架构<span>Core Architecture · Interactive Class Diagram</span></h1></div>
+<div class="sidebar-section"><h3>🔍 Search / 搜索</h3><input type="text" id="search-input" placeholder="Search classes / 搜索类名..."></div>
+<div class="sidebar-section"><h3>📐 Layers / 分层视图</h3><div id="layer-toggles"></div></div>
+<div class="sidebar-section"><h3>🔎 Zoom / 缩放</h3><div class="zoom-controls"><button class="zoom-btn" id="zoom-out">−</button><span id="zoom-level">100%</span><button class="zoom-btn" id="zoom-in">+</button><button class="zoom-btn" id="zoom-fit">⊡</button><button class="zoom-btn" id="zoom-reset">⟲</button></div></div>
+<div class="sidebar-section"><h3>📖 Legend / 图例</h3>
+<div class="legend-item"><span style="color:#7c8cff">▭</span> Interface / 接口</div>
+<div class="legend-item"><span style="color:#61dafb">▭</span> Abstract / 抽象类</div>
+<div class="legend-item"><span style="color:#98c379">▭</span> Concrete / 具体类</div>
+<div class="legend-item"><span style="color:#e5c07b">▭</span> Marker / 标记接口</div>
+<div class="legend-item">⇢ Association / 关联</div><div class="legend-item">▷ Inheritance / 继承</div>
+<div class="legend-item">╌▷ Implementation / 实现</div><div class="legend-item">◆ Composition / 组合</div><div class="legend-item">◇ Aggregation / 聚合</div>
+</div>
+<div id="detail-panel"><div class="empty-state">🖱️ Click any node on canvas<br>点击画布上的任意节点查看详情<br><br>• Drag nodes / 拖拽重排 • Scroll zoom / 滚轮缩放<br>• Right-drag pan / 右键平移 • Double-click expand / 双击展开</div></div>
+</aside>
+<div id="canvas-wrapper"><div id="canvas-container"></div>
+<div id="minimap"><canvas id="minimap-canvas"></canvas><div id="minimap-viewport"></div></div>
+<div id="floating-toolbar">
+<button class="floating-btn" id="btn-expand-all" title="Expand All">⊞</button>
+<button class="floating-btn" id="btn-collapse-all" title="Collapse All">⊟</button>
+<button class="floating-btn" id="btn-layout-hier" title="Hierarchical Layout">≣</button>
+<button class="floating-btn active" id="btn-show-relations" title="Toggle Relations">◇</button>
+</div>
+<div id="tooltip"><div class="tt-name"></div><div class="tt-desc"></div></div>
+</div></div>
+<script>
+var ARCH={layers:[
+{id:'L1',name:'Application Layer',nameZh:'应用层',color:'#7c8cff',bgColor:'rgba(124,140,255,.08)'},
+{id:'L2',name:'Orchestration Layer',nameZh:'编排层（Advisor链）',color:'#e5c07b',bgColor:'rgba(229,192,123,.08)'},
+{id:'L3',name:'Core Abstraction Layer',nameZh:'核心抽象层',color:'#61dafb',bgColor:'rgba(97,218,251,.08)'},
+{id:'L4',name:'Model Integration Layer',nameZh:'模型集成层',color:'#98c379',bgColor:'rgba(152,195,121,.08)'},
+{id:'L5',name:'Vector Store Layer',nameZh:'向量存储层',color:'#c678dd',bgColor:'rgba(198,120,221,.08)'},
+{id:'L6',name:'MCP Integration Layer',nameZh:'MCP集成层',color:'#e06c75',bgColor:'rgba(224,108,117,.08)'},
+{id:'L7',name:'ETL Pipeline Layer',nameZh:'ETL管道层',color:'#56b6c2',bgColor:'rgba(86,182,194,.08)'}
+],classes:[
+{id:'ChatClient',layer:'L1',type:'interface',nameEn:'ChatClient',nameZh:'聊天客户端',
+descEn:'Primary fluent API client for AI chat interactions. Supports synchronous call() and streaming stream(). Chainable, composable, idiomatic for Spring developers.',
+descZh:'面向用户的Fluent API聊天客户端，支持同步call()和流式stream()两种编程模式。设计理念类似WebClient/RestClient——链式可组合，符合Spring开发者习惯。',
+attrs:[{vis:'-',type:'ChatModel',name:'chatModel'}],
+methods:[{vis:'+',name:'prompt()',ret:'ChatClientRequestSpec'},{vis:'+',name:'prompt(Prompt)',ret:'ChatClientRequestSpec'},{vis:'+',name:'prompt(String)',ret:'ChatClientRequestSpec'},{vis:'+',name:'mutate()',ret:'Builder'}],x:200,y:80},
+{id:'ChatClient_Builder',layer:'L1',type:'class',nameEn:'ChatClient.Builder',nameZh:'聊天客户端构建器',
+descEn:'Builder for creating ChatClient instances. Spring Boot auto-configures prototype-scoped Builder bean.',
+descZh:'用于创建ChatClient实例的构建器。Spring Boot自动配置原型作用域的Builder Bean。',
+methods:[{vis:'+',name:'build()',ret:'ChatClient'},{vis:'+',name:'defaultTools(Object...)',ret:'Builder'},{vis:'+',name:'defaultAdvisors(Advisor...)',ret:'Builder'},{vis:'+',name:'defaultOptions(ChatOptions.Builder)',ret:'Builder'},{vis:'+',name:'defaultSystem(String)',ret:'Builder'}],x:60,y:260},
+{id:'DefaultChatClient',layer:'L1',type:'class',nameEn:'DefaultChatClient',nameZh:'默认聊天客户端实现',
+descEn:'Default implementation of ChatClient. Handles advisor auto-registration logic.',
+descZh:'ChatClient的默认实现类。处理Advisor自动注册逻辑。',x:340,y:260},
+{id:'Prompt',layer:'L1',type:'class',nameEn:'Prompt',nameZh:'提示词封装',
+descEn:'Input structure encapsulating List<Message> and ChatOptions. Complete request payload sent to AI model.',
+descZh:'输入结构体，封装List<Message>与ChatOptions。表示发送给AI模型的完整请求载荷。',
+attrs:[{vis:'-',type:'List<Message>',name:'instructions'},{vis:'-',type:'ChatOptions',name:'modelOptions'}],
+methods:[{vis:'+',name:'getInstructions()',ret:'List<Message>'},{vis:'+',name:'getOptions()',ret:'ChatOptions'}],x:520,y:120},
+{id:'ChatResponse',layer:'L1',type:'class',nameEn:'ChatResponse',nameZh:'聊天响应',
+descEn:'Rich response from AI model. Contains ChatResponseMetadata and List<Generation>. Each Generation holds AssistantMessage.',
+descZh:'AI模型返回的富结构响应。包含ChatResponseMetadata和Generation列表。',
+attrs:[{vis:'-',type:'List<Generation>',name:'results'},{vis:'-',type:'ChatResponseMetadata',name:'metadata'}],
+methods:[{vis:'+',name:'getResults()',ret:'List<Generation>'},{vis:'+',name:'getResult()',ret:'Generation'}],x:520,y:310},
+{id:'ChatClientRequest',layer:'L1',type:'class',nameEn:'ChatClientRequest',nameZh:'客户端请求上下文',
+descEn:'Request context flowing through Advisor chain in 2.0. Renamed from AdvisedRequest (1.0). Carries immutable context map.',
+descZh:'在2.0版Advisor链中流转的请求上下文对象。携带不可变的context map在advisor间共享状态。',x:720,y:160},
+{id:'ChatClientResponse',layer:'L1',type:'class',nameEn:'ChatClientResponse',nameZh:'客户端响应上下文',
+descEn:'Response carrying ChatResponse plus execution context data used during advisor processing (e.g., RAG documents).',
+descZh:'携带ChatResponse及Advisor处理期间使用的执行上下文数据（如RAG检索到的文档）。',x:720,y:320},
+
+// L2 Advisors
+{id:'Advisor',layer:'L2',type:'interface',nameEn:'Advisor',nameZh:'顾问接口',
+descEn:'Base interface for all advisors. Extends Ordered for execution order control.',
+descZh:'所有Advisor的基础接口。继承Ordered以控制执行顺序。',
+methods:[{vis:'+',name:'getName()',ret:'String'},{vis:'+',name:'getOrder()',ret:'int'}],x:180,y:480},
+{id:'CallAdvisor',layer:'L2',type:'interface',nameEn:'CallAdvisor',nameZh:'同步调用顾问',
+descEn:'Interface for synchronous advisors. adviseCall() receives request and chain reference. Pre/post interception pattern.',
+descZh:'同步（命令式）Advisor接口。adviseCall()接收请求和链引用。实现前置/后置拦截模式。',
+methods:[{vis:'+',name:'adviseCall(ChatClientRequest, CallAdvisorChain)',ret:'ChatClientResponse'}],x:40,y:650},
+{id:'StreamAdvisor',layer:'L2',type:'interface',nameEn:'StreamAdvisor',nameZh:'流式调用顾问',
+descEn:'Interface for streaming (reactive) advisors. adviseStream() returns Flux<ChatClientResponse>.',
+descZh:'流式（响应式）Advisor接口。adviseStream()返回Flux<ChatClientResponse>。',
+methods:[{vis:'+',name:'adviseCall(ChatClientRequest, StreamAdvisorChain)',ret:'Flux<ChatClientResponse>'}],x:190,y:650},
+{id:'ToolCallingAdvisor',layer:'L2',type:'class',nameEn:'ToolCallingAdvisor',nameZh:'工具调用顾问',
+descEn:'Auto-registered by ChatClient. Implements ToolAdvisor marker. Manages tool-call round-trip loop. Default order: HIGHEST_PRECEDENCE+300.',
+descZh:'除非显式关闭否则由ChatClient自动注册。管理工具调用往返循环。默认顺序HIGHEST_PRECEDENCE+300。',
+attrs:[{vis:'-',type:'ToolCallingManager',name:'toolCallingManager'}],x:380,y:500},
+{id:'QuestionAnswerAdvisor',layer:'L2',type:'class',nameEn:'QuestionAnswerAdvisor',nameZh:'问答检索顾问（RAG）',
+descEn:'Implements naive RAG pattern. Searches VectorStore for relevant documents based on user query.',
+descZh:'实现朴素RAG模式。根据用户查询从VectorStore搜索相关文档作为上下文附加到prompt。',x:380,y:660},
+{id:'MessageChatMemoryAdvisor',layer:'L2',type:'class',nameEn:'MessageChatMemoryAdvisor',nameZh:'消息记忆顾问',
+descEn:'Injects conversation history using ChatMemory. Requires CONVERSATION_ID param. Implements MemoryAdvisor marker.',
+descZh:'使用ChatMemory将对话历史注入prompt。每次调用都需要CONVERSATION_ID参数。',x:560,y:500},
+{id:'ReReadingAdvisor',layer:'L2',type:'class',nameEn:'ReReadingAdvisor',nameZh:'重读推理顾问（RE2）',
+descEn:'Implements RE2 reasoning enhancement. Asks model to re-read and verify its own response.',
+descZh:'实现RE2（重读）推理增强策略。要求模型重新阅读并验证自身回答。',x:560,y:640},
+{id:'SafeGuardAdvisor',layer:'L2',type:'class',nameEn:'SafeGuardAdvisor',nameZh:'安全防护顾问',
+descEn:'Content safety filter advisor. Intercepts requests/responses to enforce safety policies.',descZh:'内容安全过滤器Advisor。拦截请求/响应以执行安全策略。',x:740,y:500},
+{id:'SimpleLoggerAdvisor',layer:'L2',type:'class',nameEn:'SimpleLoggerAdvisor',nameZh:'简单日志顾问',
+descEn:'Debugging advisor that logs request/response data. Recommended placement: toward end of chain.',descZh:'调试用Advisor，记录请求和响应数据。推荐放置位置：链末端。',x:740,y:640},
+{id:'ToolAdvisor',layer:'L2',type:'marker',nameEn:'ToolAdvisor',nameZh:'工具顾问标记接口',
+descEn:'Marker interface signaling advisor chain already handles tool execution. Prevents auto-registering second ToolCallingAdvisor.',
+descZh:'标记接口，指示Advisor链已处理工具执行。阻止自动注册第二个ToolCallingAdvisor。',x:920,y:550},
+{id:'MemoryAdvisor',layer:'L2',type:'marker',nameEn:'MemoryAdvisor',nameZh:'记忆顾问标记接口',
+descEn:'Marker interface extended by BaseChatMemoryAdvisor. DefaultChatClient uses this to detect downstream memory advisors.',
+descZh:'由BaseChatMemoryAdvisor扩展的标记接口。DefaultChatClient用此标记检测下游记忆Advisor。',x:920,y:680},
+
+// L3 Core Abstraction
+{id:'ChatModel',layer:'L3',type:'interface',nameEn:'ChatModel',nameZh:'聊天模型接口',
+descEn:'Core portable abstraction for AI chat models. Extends Model<Prompt,ChatResponse> and StreamingChatModel. Provides call(Prompt) and call(String).',
+descZh:'AI聊天模型的核心可移植抽象。继承Model<Prompt,ChatResponse>和StreamingChatModel。',
+methods:[{vis:'+',name:'call(Prompt)',ret:'ChatResponse'},{vis:'+',name:'call(String)',ret:'String'}],x:200,y:850},
+{id:'StreamingChatModel',layer:'L3',type:'interface',nameEn:'StreamingChatModel',nameZh:'流式聊天模型接口',
+descEn:'Streaming variant returning Flux<ChatResponse> for real-time token-by-token output.',descZh:'流式变体，返回Flux<ChatResponse>用于实时逐token输出。',
+methods:[{vis:'+',name:'stream(Prompt)',ret:'Flux<ChatResponse>'},{vis:'+',name:'stream(String)',ret:'Flux<String>'}],x:420,y:850},
+{id:'EmbeddingModel',layer:'L3',type:'interface',nameEn:'EmbeddingModel',nameZh:'嵌入模型接口',
+descEn:'Portable abstraction for text embedding models. Converts text/documents into numerical vectors. Key method: embed(Document) returns float[].',
+descZh:'文本嵌入模型的可移植抽象。将文本/文档转换为数值向量。关键方法embed(Document)返回float[]。',
+methods:[{vis:'+',name:'embed(Document)',ret:'float[]'},{vis:'+',name:'embed(String)',ret:'float[]'},{vis:'+',name:'dimensions()',ret:'int'}],x:640,y:850},
+{id:'ImageModel',layer:'L3',type:'interface',nameEn:'ImageModel',nameZh:'图像生成模型接口',
+descEn:'@FunctionalInterface for image generation. Single method: call(ImagePrompt) returns ImageResponse.',descZh:'图像生成模型的函数式接口。唯一方法call(ImagePrompt)返回ImageResponse。',
+methods:[{vis:'+',name:'call(ImagePrompt)',ret:'ImageResponse'}],x:860,y:850},
+{id:'ChatOptions',layer:'L3',type:'class',nameEn:'ChatOptions',nameZh:'聊天选项',
+descEn:'Immutable options for chat model configuration. Temperature, maxTokens, model name. Builder via mutate().',
+descZh:'聊天模型配置的不可变选项。包括temperature、maxTokens等。通过mutate()使用Builder模式。',
+methods:[{vis:'+',name:'getModel()',ret:'String'},{vis:'+',name:'getTemperature()',ret:'Double'},{vis:'+',name:'mutate()',ret:'Builder'}],x:1040,y:850},
+{id:'Message',layer:'L3',type:'abstract',nameEn:'Message',nameZh:'消息基类',
+descEn:'Base class for all message types. Subtypes: UserMessage, SystemMessage, AssistantMessage, ToolResponseMessage.',
+descZh:'prompt组装中所有消息类型的基类。子类型：UserMessage、SystemMessage、AssistantMessage、ToolResponseMessage。',
+methods:[{vis:'+',name:'getMessageType()',ret:'MessageType'},{vis:'+',name:'getText()',ret:'String'}],x:1040,y:1020},
+{id:'StructuredOutputConverter',layer:'L3',type:'interface',nameEn:'StructuredOutputConverter<T>',nameZh:'结构化输出转换器',
+descEn:'Interface converting AI String output to typed Java objects. Implementations: BeanOutputConverter, MapOutputConverter, ListOutputConverter.',
+descZh:'将AI String输出转换为Java对象的接口。实现类：BeanOutputConverter、MapOutputConverter、ListOutputConverter。',
+methods:[{vis:'+',name:'convert(String)',ret:'T'},{vis:'+',name:'getFormat()',ret:'String'}],x:200,y:1050},
+{id:'ChatMemory',layer:'L3',type:'interface',nameEn:'ChatMemory',nameZh:'聊天记忆接口',
+descEn:'Storage interface for conversation memory. Methods: add(), get(), clear(). Built-in: MessageWindowChatMemory (sliding window, default 20 msgs).',
+descZh:'对话记忆存储接口。方法add()、get()、clear()。内置MessageWindowChatMemory（滑动窗口默认20条）。',x:450,y:1050},
+
+// L4 Model Implementations
+{id:'OpenAiChatModel',layer:'L4',type:'class',nameEn:'OpenAiChatModel',nameZh:'OpenAI聊天模型',
+descEn:'ChatModel for OpenAI GPT series (GPT-4o, GPT-4, GPT-3.5-turbo). Supports function calling, streaming, structured output, vision/multimodal.',
+descZh:'OpenAI GPT系列（GPT-4o、GPT-4、GPT-3.5-turbo）。支持函数调用、流式输出、结构化输出、视觉多模态。',x:80,y:1280},
+{id:'AnthropicChatModel',layer:'L4',type:'class',nameEn:'AnthropicChatModel',nameZh:'Anthropic聊天模型',
+descEn:'ChatModel for Anthropic Claude series (Claude 3.5 Sonnet, Claude 3 Opus/Haiku). Strong at long-context tasks.',
+descZh:'Anthropic Claude系列（Claude 3.5 Sonnet、Claude 3 Opus/Haiku）。擅长长上下文任务和结构化输出。',x:250,y:1280},
+{id:'OllamaChatModel',layer:'L4',type:'class',nameEn:'OllamaChatModel',nameZh:'Ollama本地模型',
+descEn:'ChatModel for local/open-source models via Ollama (Llama 3, Mistral, Gemma). Ideal for offline deployments.',
+descZh:'通过Ollama运行本地/开源模型（Llama 3、Mistral、Gemma）。适合离线隐私敏感部署。',x:420,y:1280},
+{id:'AzureOpenAiChatModel',layer:'L4',type:'class',nameEn:'AzureOpenAiChatModel',nameZh:'Azure OpenAI模型',
+descEn:'ChatModel for Azure OpenAI service. Enterprise-grade deployment with Microsoft Azure security/compliance.',
+descZh:'Azure OpenAI服务的ChatModel。企业级部署，具备Microsoft Azure安全合规性。',x:590,y:1280},
+{id:'VertexAiGeminiChatModel',layer:'L4',type:'class',nameEn:'VertexAiGeminiChatModel',nameZh:'Google Vertex AI Gemini',
+descEn:'ChatModel for Google Vertex AI Gemini. Supports multimodal inputs (text, image, video, audio) natively.',
+descZh:'Google Vertex AI Gemini模型的ChatModel。原生支持多模态输入（文本、图像、视频、音频）。',x:760,y:1280},
+{id:'MiniMaxChatModel',layer:'L4',type:'class',nameEn:'MiniMaxChatModel',nameZh:'MiniMax聊天模型',
+descEn:'ChatModel for MiniMax AI models. Chinese-language optimized provider integration.',descZh:'MiniMax AI模型的ChatModel实现。中文优化的提供商集成。',x:930,y:1280},
+{id:'MistralAiChatModel',layer:'L4',type:'class',nameEn:'MistralAiChatModel',nameZh:'Mistral AI模型',
+descEn:'ChatModel for Mistral AI models (Mistral Large, Mixtral). European provider known for efficient high-performance models.',
+descZh:'Mistral AI模型（Mistral Large、Mixtral）。欧洲AI提供商，以高效高性能模型著称。',x:1100,y:1280},
+{id:'OpenAiEmbeddingModel',layer:'L4',type:'class',nameEn:'OpenAiEmbeddingModel',nameZh:'OpenAI嵌入模型',
+descEn:'EmbeddingModel using OpenAI text-embedding models (text-embedding-3-small/large). High-quality embeddings for RAG.',
+descZh:'使用OpenAI text-embedding模型（text-embedding-3-small/large）。高质量嵌入适用于RAG管道。',x:80,y:1440},
+{id:'OllamaEmbeddingModel',layer:'L4',type:'class',nameEn:'OllamaEmbeddingModel',nameZh:'Ollama嵌入模型',
+descEn:'EmbeddingModel for local embeddings via Ollama. No external API calls needed. Suitable for offline vectorization.',
+descZh:'通过Ollama进行本地嵌入。无需外部API调用。适合离线向量化。',x:270,y:1440},
+{id:'TransformersEmbeddingModel',layer:'L4',type:'class',nameEn:'TransformersEmbeddingModel',nameZh:'ONNX Transformers嵌入模型',
+descEn:'EmbeddingModel using ONNX runtime with HuggingFace transformers. Fully local execution — no GPU server required.',
+descZh:'使用ONNX运行时和HuggingFace transformers。完全本地执行——无需GPU服务器。',x:480,y:1440},
+{id:'OpenAiImageModel',layer:'L4',type:'class',nameEn:'OpenAiImageModel',nameZh:'OpenAI图像模型',
+descEn:'ImageModel for DALL·E 3 via OpenAI API. Generates images from text prompts.',descZh:'通过OpenAI API实现的DALL·E 3图像模型。根据文本提示生成图像。',x:690,y:1440},
+
+// L5 Vector Store
+{id:'VectorStore',layer:'L5',type:'interface',nameEn:'VectorStore',nameZh:'向量存储接口',
+descEn:'Core interface combining read (VectorStoreRetriever) and write (DocumentWriter) operations. 14+ implementations. Depends on EmbeddingModel.',
+descZh:'结合读（VectorStoreRetriever）和写（DocumentWriter）操作的核心接口。14+种实现。依赖EmbeddingModel。',
+methods:[{vis:'+',name:'add(List<Document>)',ret:'void'},{vis:'+',name:'delete(List<String>)',ret:'void'},{vis:'+',name:'similaritySearch(SearchRequest)',ret:'List<Document>'}],x:200,y:1650},
+{id:'VectorStoreRetriever',layer:'L5',type:'interface',nameEn:'VectorStoreRetriever',nameZh:'向量存储检索器',
+descEn:'@FunctionalInterface for read-only similarity search. Single method: similaritySearch(SearchRequest).',descZh:'只读相似度搜索的函数式接口。',
+methods:[{vis:'+',name:'similaritySearch(SearchRequest)',ret:'List<Document>'}],x:480,y:1620},
+{id:'DocumentWriter',layer:'L5',type:'interface',nameEn:'DocumentWriter',nameZh:'文档写入器接口',
+descEn:'Consumer<List<Document>> for writing documents. VectorStore implements this.',descZh:'文档写入的Consumer<List<Document>>接口。VectorStore实现此接口。',
+methods:[{vis:'+',name:'write(List<Document>)',ret:'void'}],x:480,y:1760},
+{id:'PgVectorStore',layer:'L5',type:'class',nameEn:'PgVectorStore',nameZh:'PostgreSQL pgvector存储',
+descEn:'VectorStore using PostgreSQL + pgvector extension. Most popular choice for Spring ecosystem.',descZh:'使用PostgreSQL+pgvector扩展。Spring生态中最受欢迎的选择。',x:80,y:1850},
+{id:'ChromaVectorStore',layer:'L5',type:'class',nameEn:'ChromaVectorStore',nameZh:'Chroma向量存储',
+descEn:'VectorStore for ChromaDB — open-source embedded vector database. Great for local development.',descZh:'ChromaDB——开源嵌入式向量数据库。非常适合本地开发和原型验证。',x:250,y:1850},
+{id:'MilvusVectorStore',layer:'L5',type:'class',nameEn:'MilvusVectorStore',nameZh:'Milvus向量存储',
+descEn:'VectorStore for Milvus — cloud-native distributed vector database. Designed for billion-scale search.',descZh:'Milvus——云原生分布式向量数据库。专为十亿级向量搜索设计。',x:420,y:1850},
+{id:'RedisVectorStore',layer:'L5',type:'class',nameEn:'RedisVectorStore',nameZh:'Redis向量存储',
+descEn:'VectorStore using Redis with RediSearch module. Leverages existing Redis infrastructure.',descZh:'使用Redis+RediSearch模块。利用现有Redis基础设施进行向量搜索。',x:590,y:1850},
+{id:'QdrantVectorStore',layer:'L5',type:'class',nameEn:'QdrantVectorStore',nameZh:'Qdrant向量存储',
+descEn:'VectorStore for Qdrant — high-performance vector similarity engine written in Rust. Excellent filtering.',descZh:'Qdrant——Rust编写的高性能向量相似度引擎。出色的过滤能力。',x:760,y:1850},
+{id:'Neo4jVectorStore',layer:'L5',type:'class',nameEn:'Neo4jVectorStore',nameZh:'Neo4j向量存储',
+descEn:'VectorStore for Neo4j graph database. Combines vector search with graph traversal for knowledge-graph-enhanced RAG.',
+descZh:'Neo4j图数据库。将向量搜索与图遍历结合，实现知识图谱增强RAG。',x:930,y:1850},
+{id:'ElasticsearchVectorStore',layer:'L5',type:'class',nameEn:'ElasticsearchVectorStore',nameZh:'Elasticsearch向量存储',
+descEn:'VectorStore using Elasticsearch kNN search. Combines full-text search with vector similarity.',descZh:'使用Elasticsearch kNN搜索。将全文搜索与向量相似度结合。',x:1100,y:1850},
+{id:'Document',layer:'L5',type:'class',nameEn:'Document',nameZh:'文档',
+descEn:'Data carrier for ETL pipeline and vector store. Contains text content and metadata map.',descZh:'ETL管道和向量库的数据载体。包含文本内容和元数据map。',
+attrs:[{vis:'-',type:'String',name:'content'},{vis:'-',type:'Map',name:'metadata'}],
+methods:[{vis:'+',name:'getId()',ret:'String'},{vis:'+',name:'getText()',ret:'String'},{vis:'+',name:'getMetadata()',ret:'Map'}],x:340,y:2020},
+
+// L6 MCP
+{id:'McpClient',layer:'L6',type:'class',nameEn:'McpClient',nameZh:'MCP客户端',
+descEn:'Manages client-side MCP connections. Factory: McpClient.sync(transport)->McpSyncClient; async()->McpAsyncClient.',
+descZh:'管理客户端MCP连接。工厂方法sync()返回McpSyncClient；async()返回McpAsyncClient。',
+methods:[{vis:'+',name:'sync(McpTransport)',ret:'McpSyncClient'},{vis:'+',name:'async(McpTransport)',ret:'McpAsyncClient'}],x:150,y:2200},
+{id:'McpServer',layer:'L6',type:'class',nameEn:'McpServer',nameZh:'MCP服务端',
+descEn:'Handles server-side MCP protocol operations. Factory returns McpSyncServer/McpAsyncServer. Manages tools, resources, prompts.',
+descZh:'处理服务端MCP协议操作。工厂方法返回McpSyncServer/McpAsyncServer。管理工具、资源、提示模板。',
+methods:[{vis:'+',name:'sync(McpTransport)',ret:'McpSyncServer'},{vis:'+',name:'async(McpTransport)',ret:'McpAsyncServer'}],x:400,y:2200},
+{id:'McpTransport',layer:'L6',type:'interface',nameEn:'McpTransport',nameZh:'MCP传输层',
+descEn:'Bottom-layer transport abstraction for JSON-RPC serialization. Implementations: STDIO, HTTP/SSE, Streamable-HTTP.',
+descZh:'JSON-RPC消息序列化的底层传输抽象。实现：STDIO、HTTP/SSE、Streamable-HTTP。',x:650,y:2200},
+{id:'McpSession',layer:'L6',type:'interface',nameEn:'McpSession',nameZh:'MCP会话接口',
+descEn:'Core session management interface. Extended by McpClientSession and McpServerSession. Maintains connection state.',
+descZh:'核心会话管理接口。由McpClientSession和McpServerSession扩展。维护连接状态。',x:880,y:2200},
+{id:'Annotation_McpTool',layer:'L6',type:'annotation',nameEn:'@McpTool',nameZh:'MCP工具注解',
+descEn:'Declares Java method as MCP tool. Auto-scanned by Spring Boot starter. Bridges Java methods to MCP protocol.',
+descZh:'将Java方法声明为MCP工具。由Spring Boot Starter自动扫描。将Java方法桥接到MCP协议。',x:150,y:2400},
+{id:'Annotation_McpResource',layer:'L6',type:'annotation',nameEn:'@McpResource',nameZh:'MCP资源注解',
+descEn:'Exposes Java resource as MCP resource with URI-based access. Enables AI models to discover application data.',
+descZh:'将Java资源暴露为带URI访问的MCP资源。使AI模型能够发现和访问应用数据。',x:400,y:2400},
+
+// L7 ETL Pipeline
+{id:'DocumentReader',layer:'L7',type:'interface',nameEn:'DocumentReader',nameZh:'文档读取器',
+descEn:'Extends Supplier<List<Document>>. Reads raw documents from various sources. Implementations: PagePdfDocumentReader, TextReader, JsonReader, etc.',
+descZh:'继承Supplier<List<Document>>。从各种来源读取原始文档。实现类：PagePdfDocumentReader、TextReader、JsonReader等。',
+methods:[{vis:'+',name:'read()',ret:'List<Document>'}],x:100,y:2620},
+{id:'DocumentTransformer',layer:'L7',type:'interface',nameEn:'DocumentTransformer',nameZh:'文档转换器',
+descEn:'Extends Function<List<Document>,List<Document>>. Transforms documents between reading and writing. Key subclass: TextSplitter.',
+descZh:'继承Function<List<Document>,List<Document>>。在读写之间转换文档。关键子类：TextSplitter。',
+methods:[{vis:'+',name:'transform(List<Document>)',ret:'List<Document>'}],x:350,y:2620},
+{id:'TextSplitter',layer:'L7',type:'abstract',nameEn:'TextSplitter',nameZh:'文本分割器',
+descEn:'Abstract base class extending DocumentTransformer. Splits documents into chunks matching model context windows.',
+descZh:'扩展DocumentTransformer的抽象基类。将文档分割为匹配模型上下文窗口大小的块。',
+methods:[{vis:'+',name:'apply(List<Document>)',ret:'List<Document>'}],x:600,y:2620},
+{id:'TokenTextSplitter',layer:'L7',type:'class',nameEn:'TokenTextSplitter',nameZh:'Token文本分割器',
+descEn:'Primary TextSplitter implementation. Configurable encoding (default CL100K_BASE), chunkSize (default 800), overlap.',
+descZh:'主要的TextSplitter实现。可配置编码（默认CL100K_BASE）、chunkSize（默认800）、overlap。',x:840,y:2620},
+{id:'ToolCallback',layer:'L7',type:'interface',nameEn:'ToolCallback',nameZh:'工具回调接口',
+descEn:'Core interface for tool/function calling. Methods: call(String toolInput), getToolDefinition(). Implemented by MethodToolCallback and FunctionToolCallback.',
+descZh:'工具/函数调用的核心接口。方法：call()、getToolDefinition()。由MethodToolCallback和FunctionToolCallback实现。',
+methods:[{vis:'+',name:'call(String)',ret:'String'},{vis:'+',name:'getToolDefinition()',ret:'ToolDefinition'}],x:1080,y:2620},
+{id:'MethodToolCallback',layer:'L7',type:'class',nameEn:'MethodToolCallback',nameZh:'方法工具回调',
+descEn:'ToolCallback generated from @Tool annotated methods via ToolCallbacks.from(). Bridges annotations to executable callbacks.',
+descZh:'通过ToolCallbacks.from()从@Tool注解方法生成。将声明式注解桥接为可执行回调。',x:1300,y:2560},
+{id:'FunctionToolCallback',layer:'L7',type:'class',nameEn:'FunctionToolCallback',nameZh:'函数工具回调',
+descEn:'Functional-style ToolCallback created via builder(name, function). Supports Function/Supplier/Consumer/BiFunction.',
+descZh:'通过builder(name,function)创建的函数式ToolCallback。支持Function/Supplier/Consumer/BiFunction。',x:1300,y:2680},
+{id:'ToolCallingManager',layer:'L7',type:'class',nameEn:'ToolCallingManager',nameZh:'工具调用管理器',
+descEn:'Held by ToolCallingAdvisor. Actually executes ToolCallback.call() during tool-call loop. Manages resolver and exceptions.',
+descZh:'由ToolCallingAdvisor持有。在工具调用循环期间实际执行ToolCallback.call()。管理解析器和异常处理。',x:1480,y:2620}
+],relationships:[
+{from:'ChatClient_Builder',to:'ChatClient',type:'builds',label:'build()'},{from:'ChatClient',to:'ChatModel',type:'association',label:'holds / 持有'},
+{from:'ChatClient',to:'Advisor',type:'association_multi',label:'orchestrates / 编排'},{from:'ChatClient',to:'Prompt',type:'uses',label:'accepts'},
+{from:'ChatClient',to:'ChatResponse',type:'produces',label:'returns'},{from:'ChatClient',to:'ChatClientRequest',type:'flows',label:'creates'},
+{from:'ChatClient',to:'ChatClientResponse',type:'flows',label:'wraps'},{from:'DefaultChatClient',to:'ChatClient',type:'implements',label:''},
+{from:'CallAdvisor',to:'Advisor',type:'extends',label:''},{from:'StreamAdvisor',to:'Advisor',type:'extends',label:''},
+{from:'ToolCallingAdvisor',to:'CallAdvisor',type:'implements',label:''},{from:'ToolCallingAdvisor',to:'StreamAdvisor',type:'implements',label:''},
+{from:'ToolCallingAdvisor',to:'ToolAdvisor',type:'implements_marker',label:''},{from:'ToolCallingAdvisor',to:'ToolCallingManager',type:'composition',label:'holds'},
+{from:'QuestionAnswerAdvisor',to:'Advisor',type:'implements',label:''},{from:'MessageChatMemoryAdvisor',to:'Advisor',type:'implements',label:''},
+{from:'MessageChatMemoryAdvisor',to:'MemoryAdvisor',type:'implements_marker',label:''},{from:'ReReadingAdvisor',to:'Advisor',type:'implements',label:''},
+{from:'SafeGuardAdvisor',to:'Advisor',type:'implements',label:''},{from:'SimpleLoggerAdvisor',to:'CallAdvisor',type:'implements',label:''},
+{from:'SimpleLoggerAdvisor',to:'StreamAdvisor',type:'implements',label:''},{from:'ChatModel',to:'StreamingChatModel',type:'extends',label:''},
+{from:'ChatModel',to:'Prompt',type:'dependency',label:'input'},{from:'ChatModel',to:'ChatResponse',type:'produces',label:'output'},
+{from:'ChatResponse',to:'Message',type:'aggregation',label:''},{from:'ChatOptions',to:'Prompt',type:'aggregation',label:''},
+{from:'StructuredOutputConverter',to:'ChatClient',type:'used_by',label:'entity()'},{from:'OpenAiChatModel',to:'ChatModel',type:'implements',label:''},
+{from:'AnthropicChatModel',to:'ChatModel',type:'implements',label:''},{from:'OllamaChatModel',to:'ChatModel',type:'implements',label:''},
+{from:'AzureOpenAiChatModel',to:'ChatModel',type:'implements',label:''},{from:'VertexAiGeminiChatModel',to:'ChatModel',type:'implements',label:''},
+{from:'MiniMaxChatModel',to:'ChatModel',type:'implements',label:''},{from:'MistralAiChatModel',to:'ChatModel',type:'implements',label:''},
+{from:'OpenAiEmbeddingModel',to:'EmbeddingModel',type:'implements',label:''},{from:'OllamaEmbeddingModel',to:'EmbeddingModel',type:'implements',label:''},
+{from:'TransformersEmbeddingModel',to:'EmbeddingModel',type:'implements',label:''},{from:'OpenAiImageModel',to:'ImageModel',type:'implements',label:''},
+{from:'VectorStore',to:'VectorStoreRetriever',type:'extends',label:''},{from:'VectorStore',to:'DocumentWriter',type:'implements',label:''},
+{from:'VectorStore',to:'Document',type:'aggregation',label:'stores'},{from:'VectorStore',to:'EmbeddingModel',type:'dependency',label:'needs'},
+{from:'PgVectorStore',to:'VectorStore',type:'implements',label:''},{from:'ChromaVectorStore',to:'VectorStore',type:'implements',label:''},
+{from:'MilvusVectorStore',to:'VectorStore',type:'implements',label:''},{from:'RedisVectorStore',to:'VectorStore',type:'implements',label:''},
+{from:'QdrantVectorStore',to:'VectorStore',type:'implements',label:''},{from:'Neo4jVectorStore',to:'VectorStore',type:'implements',label:''},
+{from:'ElasticsearchVectorStore',to:'VectorStore',type:'implements',label:''},{from:'McpClient',to:'McpTransport',type:'dependency',label:''},
+{from:'McpServer',to:'McpTransport',type:'dependency',label:''},{from:'McpClient',to:'McpSession',type:'creates',label:''},
+{from:'McpServer',to:'McpSession',type:'creates',label:''},{from:'McpClient',to:'ToolCallback',type:'bridge',label:'bridges'},
+{from:'DocumentReader',to:'Document',type:'produces',label:''},{from:'DocumentTransformer',to:'Document',type:'transforms',label:''},
+{from:'TextSplitter',to:'DocumentTransformer',type:'extends',label:''},{from:'TokenTextSplitter',to:'TextSplitter',type:'extends',label:''},
+{from:'VectorStore',to:'DocumentWriter',type:'implements',label:'as writer'},{from:'MethodToolCallback',to:'ToolCallback',type:'implements',label:''},
+{from:'FunctionToolCallback',to:'ToolCallback',type:'implements',label:''},{from:'ToolCallingManager',to:'ToolCallback',type:'calls',label:'call()'},
+{from:'Annotation_McpTool',to:'MethodToolCallback',type:'generates',label:'via ToolCallbacks.from()'},
+{from:'ToolCallingAdvisor',to:'ToolCallback',type:'manages',label:'executes'},{from:'QuestionAnswerAdvisor',to:'VectorStore',type:'dependency',label:'queries'},
+{from:'MessageChatMemoryAdvisor',to:'ChatMemory',type:'dependency',label:'uses'},{from:'ChatClient',to:'McpClient',type:'association',label:'MCP集成'}
+]};
+(function(){'use strict';
+var state={stage:null,layer:null,nodeGroup:null,edgeGroup:null,nodes:{},edges:[],scale:1,selectedNode:null,showRelations:true,expandedNodes:new Set(),visibleLayers:new Set(ARCH.layers.map(function(l){return l.id})),minimapScale:0.04};
+var NW=260,NHH=52,NBM=48;
+var COLORS={interface:{stroke:'#7c8cff',fill:'rgba(124,140,255,.06)',headerBg:'rgba(124,140,255,.12)'},abstract:{stroke:'#61dafb',fill:'rgba(97,218,251,.06)',headerBg:'rgba(97,218,251,.12)'},class:{stroke:'#98c379',fill:'rgba(152,195,121,.06)',headerBg:'rgba(152,195,121,.12)'},marker:{stroke:'#e5c07b',fill:'rgba(229,192,123,.06)',headerBg:'rgba(229,192,123,.12)'},annotation:{stroke:'#e06c75',fill:'rgba(224,108,117,.06)',headerBg:'rgba(224,108,117,.12)'}};
+var RC={extends:{stroke:'#7c8cff',dash:[]},implements:{stroke:'#61dafb',dash:[6,4]},implements_marker:{stroke:'#e5c07b',dash:[3,3]},association:{stroke:'#98c379',dash:[]},association_multi:{stroke:'#98c379',dash:[]},composition:{stroke:'#e06c75',dash:[]},aggregation:{stroke:'#e5c07b',dash:[]},dependency:{stroke:'#abb2bf',dash:[4,4]},uses:{stroke:'#abb2bf',dash:[4,4]},produces:{stroke:'#c678dd',dash:[]},flows:{stroke:'#56b6c2',dash:[]},builds:{stroke:'#f0c674',dash:[]},bridge:{stroke:'#e06c75',dash:[8,4]},calls:{stroke:'#e06c75',dash:[]},manages:{stroke:'#e06c75',dash:[]},creates:{stroke:'#56b6c2',dash:[]},transforms:{stroke:'#56b6c2',dash:[4,4]},generates:{stroke:'#e06c75',dash:[4,4]},used_by:{stroke:'#abb2bf',dash:[4,4]}};
+function init(){
+state.stage=new Konva.Stage({container:'canvas-container',width:window.innerWidth-320,height:window.innerHeight});
+state.layer=new Konva.Layer();state.nodeGroup=new Konva.Group({draggable:false});state.edgeGroup=new Konva.Group({draggable:false});
+state.layer.add(state.edgeGroup);state.layer.add(state.nodeGroup);state.stage.add(state.layer);
+buildToggles();renderAll();renderEdges();bindEvents();fitAll();
+setTimeout(function(){document.getElementById('loading-overlay').classList.add('hidden')},600);
+}
+function buildToggles(){
+var c=document.getElementById('layer-toggles');c.innerHTML='';
+ARCH.layers.forEach(function(l){
+var d=document.createElement('div');d.className='layer-toggle';
+d.innerHTML='<span class="layer-color-dot" style="background:'+l.color+'"></span><input type="checkbox" id="layer-'+l.id+'" checked><label for="layer-'+l.id+'">'+l.nameZh+' ('+l.name+')</label>';
+d.querySelector('input').addEventListener('change',function(){if(this.checked)state.visibleLayers.add(l.id);else state.visibleLayers.delete(l.id);applyVis();});
+c.appendChild(d);
+});
+}
+function renderAll(){
+state.nodeGroup.destroyChildren();state.nodes={};
+ARCH.classes.forEach(function(cls){
+var n=createNode(cls);state.nodes[cls.id]=n;state.nodeGroup.add(n.group);
+});state.layer.batchDraw();
+}
+function createNode(cls){
+var li=ARCH.layers.find(function(L){return L.id===cls.layer}),co=COLORS[cls.type]||COLORS.class,exp=state.expandedNodes.has(cls.id);
+var g=new Konva.Group({x:cls.x||0,y:cls.y||0,draggable:true,name:cls.id});
+var bH=NBM;if(exp){var ac=(cls.attrs||[]).length,mc=(cls.methods||[]).length;bH=Math.max(NBM,28+ac*20+(ac>0&&mc>0?8:0)+mc*20+28);}
+var tH=NHH+bH;
+var bg=new Konva.Rect({x:0,y:0,width:NW,height:tH,cornerRadius:6,fill:co.fill,stroke:co.stroke,strokeWidth:1.5,shadowColor:'rgba(0,0,0,.3)',shadowBlur:12,shadowOffsetY:4,shadowOpacity:.15});
+var hd=new Konva.Rect({x:0,y:0,width:NW,height:NHH,cornerRadius:[6,6,0,0],fill:co.headerBg});
+var st='';if(cls.type==='interface')st='\u00ABinterface\u00BB';else if(cls.type==='abstract')st='\u00ABabstract\u00BB';else if(cls.type==='marker')st='\u00ABmarker\u00BB';else if(cls.type==='annotation')st='\u00ABannotation\u00BB';
+var stT=new Konva.Text({x:12,y:5,text:st,fontSize:9,fontStyle:'italic',fontFamily:"'Cascadia Code','Consolas',monospace",fill:co.stroke,width:NW-24});
+var nm=new Konva.Text({x:12,y:st?18:8,text:cls.nameEn,fontSize:14,fontWeight:700,fontFamily:"'Cascadia Code','Consolas',monospace",fill:'#e0e0e0',width:NW-24});
+var zh=new Konva.Text({x:12,y:st?33:24,text:cls.nameZh,fontSize:11,fontFamily:"'Segoe UI','PingFang SC',sans-serif",fill:'#8899aa',width:NW-24});
+g.add(bg,hd,stT,nm,zh);
+if(exp){var cy=NHH+8;if(cls.attrs&&cls.attrs.length>0){g.add(new Konva.Text({x:12,y:cy,text:'Attributes / \u5C5E\u6027',fontSize:9,fontWeight:600,fill:'#667',fontStyle:'uppercase',letterSpacing:1}));cy+=16;
+cls.attrs.forEach(function(a){var s=a.vis==='+'?'+':a.vis==='-'?'\u2212':'#';g.add(new Konva.Text({x:16,y:cy,text:s+' '+a.name+': '+a.type,fontSize:10.5,fontFamily:"'Cascadia Code','Consolas',monospace",fill:'#99aabb',width:NW-32}));cy+=18;});cy+=4;}
+if(cls.methods&&cls.methods.length>0){g.add(new Konva.Text({x:12,y:cy,text:'Methods / \u65B9\u6CD5',fontSize:9,fontWeight:600,fill:'#667',fontStyle:'uppercase',letterSpacing:1}));cy+=16;
+cls.methods.slice(0,8).forEach(function(m){var s=m.vis==='+'?'+':m.vis==='-'?'\u2212':'#';g.add(new Konva.Text({x:16,y:cy,text:s+' '+m.name+': '+m.ret,fontSize:10.5,fontFamily:"'Cascadia Code','Consolas',monospace",fill:'#99aabb',width:NW-32}));cy+=18;});}
+}else{g.add(new Konva.Text({x:12,y:NHH+14,text:(cls.attrs||[]).length+' attributes \u00B7 '+(cls.methods||[]).length+' methods',fontSize:10,fill:'#556a7a',fontStyle:'italic'}));}
+g.on('click tap',function(e){e.cancelBubble=true;selNode(cls);});
+g.on('mouseenter',function(){document.body.style.cursor='pointer';showTT(cls,g.getAbsolutePosition());});
+g.on('mouseleave',function(){document.body.style.cursor='default';hideTT();});
+g.on('dragstart',function(){g.moveToTop();});g.on('dragend',function(){updEdges();updMM();});
+g.on('dblclick dbltap',function(){toggleExp(cls.id);});
+return{group:g,cls:cls};
+}
+function renderEdges(){
+state.edgeGroup.destroyChildren();state.edges=[];
+ARCH.relationships.forEach(function(r){var e=createEdge(r);if(e){state.edges.push(Object.assign({},r,{shape:e}));state.edgeGroup.add(e);}});
+state.layer.batchDraw();
+}
+function createEdge(r){
+var fn=state.nodes[r.from],tn=state.nodes[r.to];if(!fn||!tn)return null;
+var fp=fn.group.position(),tp=tn.group.position(),fh=fn.group.findOne('Rect').height(),th=tn.group.findOne('Rect').height();
+var fc={x:fp.x+NW/2,y:fp.y+fh/2},tc={x:tp.x+NW/2,y:tp.y+th/2};
+var sx,sy,ex,ey;
+if(Math.abs(fc.y-tc.y)<100){sx=fp.x+NW;sy=fc.y;ex=tp.x;ey=tc.y;}
+else if(tp.y>fp.y+fh){sx=fc.x;sy=fp.y+fh;ex=tc.x;ey=tp.y;}
+else if(tp.y+th<fp.y){sx=fc.x;sy=fp.y;ex=tc.x;ey=tp.y+th;}
+else{sx=fp.x+NW;sy=fc.y;ex=tp.x;ey=tc.y;}
+var rc=RC[r.type]||RC.dependency,dsh=rc.dash.length>0,acfg={};
+if(r.type==='extends')acfg={pointerLength:10,pointerWidth:10,fill:rc.stroke};
+else if(['implements','implements_marker'].indexOf(r.type)>=0)acfg={pointerLength:10,pointerWidth:10,fill:'transparent',stroke:rc.stroke};
+else if(r.type==='composition')acfg={pointerLength:8,pointerWidth:12,fill:rc.stroke};
+else if(r.type==='aggregation')acfg={pointerLength:8,pointerWidth:12,fill:'transparent',stroke:rc.stroke};
+else acfg={pointerLength:8,pointerWidth:6,fill:rc.stroke};
+var line=new Konva.Arrow({points:[sx,sy,ex,ey],stroke:rc.stroke,strokeWidth:1.5,dash:dsh?rc.dash:[],opacity:state.showRelations?.7:0,...acfg});
+if(r.label){var mx=(sx+ex)/2,my=(sy+ey)/2,lbl=new Konva.Label({x:mx-40,y:my-10,opacity:state.showRelations?.85:0});
+lbl.add(new Konva.Tag({fill:'#161822',stroke:'#33384d',strokeWidth:.5,cornerRadius:3,pointerDirection:'none',padding:[2,6]}));
+lbl.add(new Konva.Text({text:r.label,fontSize:9,fill:'#8899aa',fontFamily:"'Segoe UI',sans-serif",padding:[2,6]}));
+return new Konva.Group({children:[line,lbl]});
+}return line;
+}
+function updEdges(){renderEdges();}
+function selNode(cls){
+state.selectedNode=cls;
+Object.values(state.nodes).forEach(function(n){var r=n.group.children[0];r.strokeWidth(n.cls.id===cls.id?2.5:1.5);r.shadowBlur(n.cls.id===cls.id?20:12);});
+state.layer.batchDraw();showDP(cls);
+}
+function showDP(cls){
+var p=document.getElementById('detail-panel'),li=ARCH.layers.find(function(L){return L.id===cls.layer}),co=COLORS[cls.type]||COLORS.class;
+var h='<div class="class-name-en">'+cls.nameEn+'</div><div class="class-name-zh">'+cls.nameZh+'</div>'+
+'<div style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:10px;background:'+li.bgColor+';color:'+li.color+';border:1px solid '+li.color+'33;margin-bottom:14px;">'+li.nameZh+' · '+li.name+'</div>'+
+'<div style="font-size:10px;color:#556;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">Type: <span style="color:'+co.stroke+'">'+cls.type+'</span></div>'+
+'<div class="desc-section"><div class="desc-label">\uD83D\uDCDD Description / \u529F\u80FD\u63CF\u8FF0</div><div class="desc-text">'+cls.descZh+'</div></div>'+
+'<div class="desc-section"><div class="desc-label">\uD83D\uDCD6 English Description</div><div class="desc-text" style="color:#889">'+cls.descEn+'</div></div>';
+if(cls.attrs&&cls.attrs.length>0){h+='<div class="desc-section"><div class="desc-label">\uD83D\uDCCB Attributes / \u5C5E\u6027</div><ul class="attr-list">';
+cls.attrs.forEach(function(a){h+='<li><span class="visibility-'+(a.vis==='+'?'pub':a.vis==='-'?'pri':'pro')+'">'+a.vis+'</span> '+a.name+': <span style="color:#9ab">'+a.type+'</span>'+(a.note?' <span style="color:#556">// '+a.note+'</span>':'')+'</li>';});
+h+='</ul></div>';}
+if(cls.methods&&cls.methods.length>0){h+='<div class="desc-section"><div class="desc-label">\u2699\uFE0F Methods / \u65B9\u6CD5</div><ul class="method-list">';
+cls.methods.forEach(function(m){h+='<li><span class="visibility-'+(m.vis==='+'?'pub':m.vis==='-'?'pri':'pro')+'">'+m.vis+'</span> '+m.name+': <span style="color:#9ab">'+m.ret+'</span>'+(m.note?' <span style="color:#556">// '+m.note+'</span>':'')+'</li>';});
+h+='</ul></div>';}
+p.innerHTML=h;
+}
+function toggleExp(id){if(state.expandedNodes.has(id))state.expandedNodes.delete(id);else state.expandedNodes.add(id);renderAll();updEdges();updMM();if(state.selectedNode&&state.selectedNode.id===id)selNode(state.selectedNode);}
+function expandAll(){ARCH.classes.forEach(function(c){state.expandedNodes.add(c.id)});renderAll();updEdges();updMM();}
+function collapseAll(){state.expandedNodes.clear();renderAll();updEdges();updMM();}
+function applyVis(){Object.values(state.nodes).forEach(function(n){n.group.visible(state.visibleLayers.has(n.cls.layer))});state.layer.batchDraw();updMM();}
+function showTT(cls,pos){var tt=document.getElementById('tooltip');tt.querySelector('.tt-name').textContent=cls.nameEn;tt.querySelector('.tt-desc').textContent=cls.nameZh+' \u2014 '+cls.descZh.substring(0,60)+'...';tt.style.left=(pos.x+15)+'px';tt.style.top=(pos.y+15)+'px';tt.style.opacity='1';}
+function hideTT(){document.getElementById('tooltip').style.opacity='0';}
+function setZoom(ns){ns=Math.max(.15,Math.min(3,ns));state.scale=ns;state.nodeGroup.scale({x:ns,y:ns});state.edgeGroup.scale({x:ns,y:ns});document.getElementById('zoom-level').textContent=Math.round(ns*100)+'%';state.layer.batchDraw();updMM();}
+function zoomIn(){setZoom(state.scale*1.2);}function zoomOut(){setZoom(state.scale/1.2);}
+function resetView(){setZoom(1);state.nodeGroup.position({x:0,y:0});state.edgeGroup.position({x:0,y:0});state.layer.batchDraw();}
+function fitAll(){
+if(Object.keys(state.nodes).length===0)return;
+var mx=Infinity,my=Infinity,MX=-Infinity,MY=-Infinity;
+Object.values(state.nodes).forEach(function(n){var p=n.group.position();mx=Math.min(mx,p.x);my=Math.min(my,p.y);MX=Math.max(MX,p.x+NW);MY=Math.max(MY,p.y+200);});
+var pad=80,aw=state.stage.width()-pad*2,ah=state.stage.height()-pad*2,cw=MX-mx,ch=MY-my,s=Math.min(aw/cw,ah/ch,1);
+setZoom(s);var ox=(-mx*s)+(aw-cw*s)/2,oy=(-my*s)+(ah-ch*s)/2;
+state.nodeGroup.position({x:ox/s,y:oy/s});state.edgeGroup.position({x:ox/s,y:oy/s});state.layer.batchDraw();
+}
+function hierLayout(){
+var ls=['L1','L2','L3','L4','L5','L6','L7'],lh=400,cs=320;
+ls.forEach(function(li,idx){ARCH.classes.filter(function(c){return c.layer===li}).forEach(function(c,ii){c.x=60+ii*cs;c.y=60+idx*lh;});});
+Object.values(state.nodes).forEach(function(n){n.group.position({x:n.cls.x,y:n.cls.y});});updEdges();state.layer.batchDraw();updMM();
+}
+function updMM(){
+var mc=document.getElementById('minimap-canvas'),vp=document.getElementById('minimap-viewport'),ctx=mc.getContext('2d');
+mc.width=mc.offsetWidth*2;mc.height=mc.offsetHeight*2;ctx.clearRect(0,0,mc.width,mc.height);ctx.scale(2,2);
+var ms=state.minimapScale,ox=10,oy=10;
+if(state.showRelations){ctx.globalAlpha=.3;state.edges.forEach(function(e){var fn=state.nodes[e.from],tn=state.nodes[e.to];if(!fn||!tn||!fn.group.visible()||!tn.group.visible())return;var fp=fn.group.position(),tp=tn.group.position();ctx.beginPath();ctx.strokeStyle=RC[e.type]?.stroke||'#555';ctx.lineWidth=.5;ctx.moveTo((fp.x+NW/2)*ms+ox,(fp.y+30)*ms+oy);ctx.lineTo((tp.x+NW/2)*ms+ox,(tp.y+30)*ms+oy);ctx.stroke();});ctx.globalAlpha=1;}
+ARCH.classes.forEach(function(cls){var n=state.nodes[cls.id];if(!n||!n.group.visible())return;var p=n.group.position();var col=ARCH.layers[ARCH.layers.findIndex(function(L){return L.id===cls.layer})]?.color||'#888';ctx.fillStyle=col+'40';ctx.strokeStyle=col+'90';ctx.lineWidth=.5;ctx.fillRect(p.x*ms+ox,p.y*ms+oy,NW*ms,35*ms);ctx.strokeRect(p.x*ms+ox,p.y*ms+oy,NW*ms,35*ms);});
+var sw=state.stage.width(),sh=state.stage.height(),vpw=(sw/state.scale)*ms,vph=(sh/state.scale)*ms,vpx=(-state.nodeGroup.position().x/state.scale)*ms+ox,vpy=(-state.nodeGroup.position().y/state.scale)*ms+oy;
+vp.style.left=Math.max(0,vpx)+'px';vp.style.top=Math.max(0,vpy)+'px';vp.style.width=Math.min(vpw,mc.offsetWidth-ox)+'px';vp.style.height=Math.min(vph,mc.offsetHeight-oy)+'px';
+}
+function doSearch(q){q=q.toLowerCase().trim();if(!q){Object.values(state.nodes).forEach(function(n){n.group.opacity(1)});state.layer.batchDraw();return;}
+Object.values(state.nodes).forEach(function(n){var c=n.cls,match=c.nameEn.toLowerCase().indexOf(q)>=0||c.nameZh.indexOf(q)>=0||c.descEn.toLowerCase().indexOf(q)>=0||c.descZh.indexOf(q)>=0;n.group.opacity(match?1:.15);});state.layer.batchDraw();}
+function bindEvents(){
+var w=document.getElementById('canvas-wrapper');
+w.addEventListener('wheel',function(e){e.preventDefault();setZoom(state.scale*(e.deltaY>0?.92:1.08))},{passive:false});
+var ps=null;
+w.addEventListener('mousedown',function(e){if(e.button===1||(e.button===2&&e.target.tagName!=='CANVAS')){e.preventDefault();ps={x:e.clientX,y:e.clientY};w.style.cursor='grabbing';}});
+window.addEventListener('mousemove',function(e){if(ps){var dx=e.clientX-ps.x,dy=e.clientY-ps.y,nx=state.nodeGroup.x()+dx/state.scale,ny=state.nodeGroup.y()+dy/state.scale;state.nodeGroup.position({x:nx,y:ny});state.edgeGroup.position({x:nx,y:ny});ps={x:e.clientX,y:e.clientY};state.layer.batchDraw();updMM();}});
+window.addEventListener('mouseup',function(){if(ps){ps=null;w.style.cursor='default';}});w.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.getElementById('zoom-in').addEventListener('click',zoomIn);document.getElementById('zoom-out').addEventListener('click',zoomOut);
+document.getElementById('zoom-fit').addEventListener('click',fitAll);document.getElementById('zoom-reset').addEventListener('click',resetView);
+document.getElementById('btn-expand-all').addEventListener('click',expandAll);document.getElementById('btn-collapse-all').addEventListener('click',collapseAll);
+document.getElementById('btn-layout-hier').addEventListener('click',hierLayout);
+var btnRel=document.getElementById('btn-show-relations');btnRel.addEventListener('click',function(){state.showRelations=!state.showRelations;btnRel.classList.toggle('active',state.showRelations);state.edgeGroup.getChildren().forEach(function(ch){ch.opacity(state.showRelations?.7:0);if(ch.getClassName()==='Group'){ch.getChildren().forEach(function(c){c.opacity(state.showRelations?.85:0);});}});state.layer.batchDraw();updMM();});
+var stt=null;document.getElementById('search-input').addEventListener('input',function(e){clearTimeout(stt);stt=setTimeout(function(){doSearch(e.target.value)},200);});
+document.getElementById('sidebar-toggle').addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
+window.addEventListener('resize',function(){state.stage.width(window.innerWidth-(document.getElementById('sidebar').offsetWidth||320));state.stage.height(window.innerHeight);state.layer.batchDraw();updMM();});
+setTimeout(updMM,100);
+}
+init();
+})();
+</script>
+</body>
+</html>
